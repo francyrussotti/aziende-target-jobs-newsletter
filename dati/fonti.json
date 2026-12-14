@@ -1,5 +1,5 @@
 {
- "aggiornato": "2026-12-07",
+ "aggiornato": "2026-12-14",
  "regole": 7,
  "nota": "File generato da scopri_fonti.py: per correggere o confermare una fonte usa dati/fonti_manuali.json. 'da_verificare' = candidati dubbi (nome solo compatibile), NON usati.",
  "fonti": {
@@ -367,14 +367,6 @@
     "trovata": "2026-11-09"
    }
   ],
-  "european-x-ray-free-electron-laserfacility": [
-   {
-    "tipo": "pagina",
-    "url": "https://www.xfel.eu/careers/index_eng.html",
-    "verifica": "pagina carriere del sito www.xfel.eu",
-    "trovata": "2026-10-26"
-   }
-  ],
   "fev-europe": [
    {
     "tipo": "pagina",
@@ -535,14 +527,6 @@
     "trovata": "2026-10-26"
    }
   ],
-  "mater-biotech": [
-   {
-    "tipo": "pagina",
-    "url": "https://www.novamont.com/lavora-con-noi",
-    "verifica": "pagina carriere del sito www.novamont.com",
-    "trovata": "2026-11-16"
-   }
-  ],
   "nats-en-route-public-company": [
    {
     "tipo": "pagina",
@@ -572,6 +556,14 @@
     "url": "https://www.nokia.com/careers/",
     "verifica": "pagina carriere del sito www.nokia.com",
     "trovata": "2026-10-26"
+   }
+  ],
+  "novamont": [
+   {
+    "tipo": "pagina",
+    "url": "https://www.novamont.com/lavora-con-noi",
+    "verifica": "pagina carriere del sito www.novamont.com",
+    "trovata": "2026-12-14"
    }
   ],
   "novartis-pharma": [
@@ -634,12 +626,12 @@
     "trovata": "2026-10-26"
    }
   ],
-  "robert-bosch-car-multimedia": [
+  "robert-bosch": [
    {
     "tipo": "pagina",
     "url": "https://www.bosch.com/careers/career-opportunities/",
     "verifica": "pagina carriere del sito www.bosch.com",
-    "trovata": "2026-11-16"
+    "trovata": "2026-12-14"
    }
   ],
   "robotnik-automation": [
@@ -1104,6 +1096,7 @@
   "arthur-s-legal": "2026-12-07",
   "asistencias-tecnicas-clave": "2026-12-07",
   "asm-terni": "2026-12-07",
+  "asociacion-catalana-para-la-innovacion-y-la-internacionalizacion-del-sector-del-agua-catalan-water-partnership-cwp": "2026-12-14",
   "asociacion-cluster-food-i": "2026-12-07",
   "asociacion-de-industrias-de-conocimiento-y-tecnologia-gaia-euskalherriko-ezagutza-eta-teknologia-industrien-elkartea": "2026-12-07",
   "asociacion-ecoserveis": "2026-12-07",
@@ -1154,7 +1147,7 @@
   "bable": "2026-12-07",
   "balance-technology-consulting": "2026-12-07",
   "balgarska-asotsiatsia-za-vodorod-gorivni-kletki-i-sahranenie-na-energia": "2026-12-07",
-  "baltic-innovation-agency-o": "2026-12-07",
+  "baltic-innovation-agency-ou": "2026-12-14",
   "basf-se": "2026-12-07",
   "bax-innovation-consulting": "2026-12-07",
   "bayer-aktiengesellschaft": "2026-12-07",
@@ -1222,6 +1215,7 @@
   "citizen-science-global-partnership-csgp-globale-partnerschaft-fuer-buergerwissenschaften-gpbw": "2026-12-07",
   "civipol": "2026-12-07",
   "civitta": "2026-12-07",
+  "civitta-institute-kozhasznu-nonprofit-kft": "2026-12-14",
   "clerens": "2026-12-07",
   "clic-innovation": "2026-12-07",
   "cluster-industrielle-biotechnologie-ev": "2026-12-07",
@@ -1250,6 +1244,7 @@
   "consulai-consultoria-agro-industriatrial": "2026-12-07",
   "contactica": "2026-12-07",
   "cooperativas-agro-alimentarias-de-espana-u-de-coop-sociedad-cooperativa": "2026-12-07",
+  "cooperative-electrica-do-vale-deste-crl": "2026-12-14",
   "coopernico-cooperativa-de-desenvolvimento-sustentavel-crl": "2026-12-07",
   "core-innovation-and-technology-oe": "2026-12-07",
   "corporation": "2026-12-07",
@@ -1280,10 +1275,10 @@
   "deep-blue": "2026-12-07",
   "deimos-engineering-and-systems-slu": "2026-12-07",
   "deloitte": "2026-12-07",
+  "deloitte-advisory-s-r-l-societa-benefit": "2026-12-14",
   "deloitte-consulting-societa-benefit": "2026-12-07",
   "delphy": "2026-12-07",
   "demo-consultants": "2026-12-07",
-  "design-terminal-kozhasznu-nonprofit-korlatolt-felelossegu-tarsasag": "2026-12-07",
   "deutsche-forschungsgemeinschaft-ev": "2026-12-07",
   "dfds": "2026-12-07",
   "di-edzh-razvoyna-deynost-i-komersializatsia-na-tehnologii": "2026-12-07",
@@ -1302,7 +1297,6 @@
   "dutch-research-institute-for-transitions": "2026-12-07",
   "dynamic-security-computations": "2026-12-07",
   "e-redes-distribuicao-de-eletricidade": "2026-12-07",
-  "e3-modelling": "2026-12-07",
   "easn-technology-innovation-services-bvba": "2026-12-07",
   "ebos-technologies": "2026-12-07",
   "echalliance-company-by-guarantee": "2026-12-07",
@@ -1364,6 +1358,7 @@
   "environmental-coalition-on-standards": "2026-12-07",
   "epia-solarpower-europe": "2026-12-07",
   "epistimi-epikoinonia": "2026-12-07",
+  "epsilon-international": "2026-12-14",
   "equinor-energy": "2026-12-07",
   "erdyn-consultants": "2026-12-07",
   "ericsson": "2026-12-07",
@@ -1381,6 +1376,7 @@
   "eu-core-consulting": "2026-12-07",
   "eun-partnership-aisbl": "2026-12-07",
   "eura": "2026-12-07",
+  "euractiv-media-network": "2026-12-14",
   "eurec": "2026-12-07",
   "eurec-office-gug": "2026-12-07",
   "eurescom-european-institute-for-research-and-strategic-studies-in-telecommunications": "2026-12-07",
@@ -1443,19 +1439,18 @@
   "european-science-communication-institute-esci-ggmbh": "2026-12-07",
   "european-solar-thermal-electricity-association": "2026-12-07",
   "european-space-agency": "2026-12-07",
-  "european-x-ray-free-electron-laserfacility": "2026-12-07",
   "europroject-ood": "2026-12-07",
   "euroquality": "2026-12-07",
   "euroseeds": "2026-12-07",
   "evenor-tech": "2026-12-07",
   "evonik-operations": "2026-12-07",
-  "exail": "2026-12-07",
   "exus-software-monoprosopi-etairia-periorismenis-evthinis": "2026-12-07",
   "eyde-klyngen": "2026-12-07",
   "f-hoffmann-la-roche": "2026-12-07",
   "f6s-eu-tech-innovation-network-dac": "2026-12-07",
   "f6s-network-ireland": "2026-12-07",
   "fachagentur-nachwachsende-rohstoffe-ev": "2026-12-07",
+  "factor-social-consultoria-em-psico-sociologia-e-ambiente": "2026-12-14",
   "factual-consulting": "2026-12-07",
   "fasttrack-ventures": "2026-12-07",
   "fbcd": "2026-12-07",
@@ -1466,7 +1461,7 @@
   "federacion-espanola-de-industrias-de-la-alimentacion-y-bebidas": "2026-12-07",
   "federation-europeenne-d-agroforesterie-euraf-association": "2026-12-07",
   "federation-europeenne-des-agences-et-des-regions-pour-l-energie-et-l-environnement": "2026-12-07",
-  "federation-europeenne-des-geologues": "2026-12-07",
+  "federation-europeenne-des-geologues-european-federation-of-geologists-et-federacion-europea-de-geologos": "2026-12-14",
   "federazione-delle-costruzioni": "2026-12-07",
   "ferrovie-dello-stato-italiane": "2026-12-07",
   "fev-consulting": "2026-12-07",
@@ -1557,6 +1552,7 @@
   "holoss-holistic-and-ontologicalsolutions-for-sustainability": "2026-12-07",
   "honeywell-international": "2026-12-07",
   "horta": "2026-12-07",
+  "hrvatski-operator-prijenosnog-sustava-d-d": "2026-12-14",
   "hssmi-consulting": "2026-12-07",
   "hydrogen-europe-research": "2026-12-07",
   "hygear": "2026-12-07",
@@ -1636,7 +1632,7 @@
   "iveco": "2026-12-07",
   "jan-de-nul": "2026-12-07",
   "janssen-cilag": "2026-12-07",
-  "janssen-cilag-961": "2026-12-07",
+  "janssen-cilag-986": "2026-12-14",
   "janssen-pharmaceutica": "2026-12-07",
   "jic-zajmove-sdruzeni-pravnickch-osob": "2026-12-07",
   "jisc-lbg": "2026-12-07",
@@ -1674,6 +1670,7 @@
   "libelium-comunicaciones-distribuidas": "2026-12-07",
   "liebherr-electronics-and-drives": "2026-12-07",
   "linq-consulting-and-management": "2026-12-07",
+  "lloyd-s-register-emea": "2026-12-14",
   "lobelia-earth": "2026-12-07",
   "lomartov": "2026-12-07",
   "lombardy-green-chemistry-association": "2026-12-07",
@@ -1692,7 +1689,6 @@
   "marloconsult": "2026-12-07",
   "martel": "2026-12-07",
   "martel-innovate": "2026-12-07",
-  "mater-biotech": "2026-12-07",
   "materalia": "2026-12-07",
   "mc-shared-services": "2026-12-07",
   "mediterranean-information-office-for-environment-culture-and-sustainable-development-association": "2026-12-07",
@@ -1702,6 +1698,7 @@
   "meta-group": "2026-12-07",
   "metec-innovation-consulting": "2026-12-07",
   "meteorological-and-environmental-earth-observation": "2026-12-07",
+  "mg-sustainable-engineering": "2026-12-14",
   "microfluidics-innovation-center": "2026-12-07",
   "minoa-energeiaki-koinotita-politon-syn-p-e": "2026-12-07",
   "missions-publiques": "2026-12-07",
@@ -1717,6 +1714,7 @@
   "multimarine-services": "2026-12-07",
   "multiverse-computing": "2026-12-07",
   "muon-solutions": "2026-12-07",
+  "muquans": "2026-12-14",
   "my-energia-oner": "2026-12-07",
   "national-infrastructures-for-research-and-technology": "2026-12-07",
   "nats-en-route-public-company": "2026-12-07",
@@ -1735,9 +1733,10 @@
   "nokia-solutions-and-networks-and": "2026-12-07",
   "nommon-solutions-and-technologies": "2026-12-07",
   "nordisk-fond-for-milj-og-udvikling": "2026-12-07",
-  "nova-telecommunications-single-member": "2026-12-07",
+  "nova-telecommunications-media-single-member": "2026-12-14",
   "novamechanics": "2026-12-07",
   "novamechanics-monoprosopi": "2026-12-07",
+  "novamont": "2026-12-14",
   "novartis-pharma": "2026-12-07",
   "novo-nordisk-a-s": "2026-12-07",
   "npl-management": "2026-12-07",
@@ -1818,6 +1817,7 @@
   "reframe-food-astiki-mi-kerdoskopiki-etairia": "2026-12-07",
   "regional-development-fund-of-central-macedonia": "2026-12-07",
   "regionalis-informacios-es-fejleszto-tudaskozpont-korlatolt-felelossegu-tarsasag": "2026-12-07",
+  "rem-analytics": "2026-12-14",
   "renault": "2026-12-07",
   "renewable-energy-solutions-for-the-mediterranean-and-africa": "2026-12-07",
   "renewables-grid-initiative-ev": "2026-12-07",
@@ -1838,7 +1838,7 @@
   "rina-consulting": "2026-12-07",
   "rina-consulting-centro-sviluppo-materiali": "2026-12-07",
   "rina-services": "2026-12-07",
-  "robert-bosch-car-multimedia": "2026-12-07",
+  "robert-bosch": "2026-12-14",
   "robotnik-automation": "2026-12-07",
   "rohealth-clusterul-pentru-sanatate-si-bioeconomie": "2026-12-07",
   "rolls-royce-plc": "2026-12-07",
@@ -1883,6 +1883,7 @@
   "sihtasutus-eesti-teadusagentuur": "2026-12-07",
   "simbiotica": "2026-12-07",
   "singularlogic-pliroforiakon-systimaton-kai-efarmogon-pliroforikis": "2026-12-07",
+  "sinopsis-socially-integrated-innovation-s-r-l": "2026-12-14",
   "sintec": "2026-12-07",
   "sipearl": "2026-12-07",
   "slovensko-inovacijsko-sticisceevropsko-gospodarsko-interesnozdruzenje": "2026-12-07",
@@ -1894,6 +1895,7 @@
   "sociedade-portuguesa-de-inovacao-consultadoria-empresarial-e-fomento-da-inovacao": "2026-12-07",
   "societe-europeenne-de-cardiologie": "2026-12-07",
   "societe-nationale-sncf": "2026-12-07",
+  "societea-cu-raspundere-limitata-wise-agile": "2026-12-14",
   "society-for-territorial-and-environmental-prosperity": "2026-12-07",
   "software-imagination-and-vision": "2026-12-07",
   "solar-heat-europe": "2026-12-07",
@@ -1948,6 +1950,7 @@
   "surf": "2026-12-07",
   "sustainable-innovation-technology-services": "2026-12-07",
   "sustainable-innovations-europe": "2026-12-07",
+  "sustainable-momentum": "2026-12-14",
   "sustainable-nuclear-energy-technology-platform": "2026-12-07",
   "syensqo-specialty-polymers-italy-s-p-a": "2026-12-07",
   "synchrotron-soleil-societe-civile": "2026-12-07",
@@ -1964,7 +1967,7 @@
   "technovative-solutions": "2026-12-07",
   "tecnalia-serbia-doo-beograd": "2026-12-07",
   "telecom-italia-o-tim": "2026-12-07",
-  "telefonica-investigacion-y-desarrollo": "2026-12-07",
+  "telefonica-innovacion-digital": "2026-12-14",
   "telelink-business-services-ead": "2026-12-07",
   "telenor-asa": "2026-12-07",
   "telespazio-france": "2026-12-07",
@@ -1977,7 +1980,6 @@
   "thales-avs-france": "2026-12-07",
   "thales-six-gts-france": "2026-12-07",
   "the-democratic-society-aisbl": "2026-12-07",
-  "the-equator-company": "2026-12-07",
   "the-european-marine-energy-centre": "2026-12-07",
   "the-factory": "2026-12-07",
   "the-lisbon-council-for-economic-competitiveness": "2026-12-07",
@@ -2065,6 +2067,7 @@
   "world-resources-forum-association": "2026-12-07",
   "worldgbc-europe": "2026-12-07",
   "wri-europe-stichting": "2026-12-07",
+  "wsp-hellas-monoprosopi-anonymi-etaireia": "2026-12-14",
   "wwf-adria-udruga-za-zastitu-prirode-i-ocuvanje-bioloske-raznolikosti": "2026-12-07",
   "wwf-vilag-termeszeti-alap-magyarorszag-alapitvany": "2026-12-07",
   "x-officio-research": "2026-12-07",
