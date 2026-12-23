@@ -36,6 +36,7 @@ FILTRO_DIR = os.environ.get("FILTRO_DIR", "jobs-aggregator")
 PARIGI_DIR = os.environ.get("PARIGI_DIR", "francyrussotti-paris")
 ANTEPRIMA_FILE = "anteprima.html"
 PAGINE_DIR = "annunci"
+ULTIMA_FILE = os.path.join(nl.DIR, "ultima_mail.json")     # per rimandare l'ultima mail su richiesta
 IN_ATTESA_FILE = os.path.join(nl.DIR, "in_attesa.json")
 TIMEOUT_PARIGI = 25 * 60
 
@@ -294,9 +295,33 @@ def gia_inviata(seen, oggi, forza=False):
     return not forza and seen.get("ultimo_invio") == oggi
 
 
+def scrivi_pagina(offerte, oggi):
+    """La mail la collega: il workflow la pubblica subito dopo l'invio."""
+    altri = mail.pagina_altri(offerte)
+    if altri:
+        os.makedirs(PAGINE_DIR, exist_ok=True)
+        with open(os.path.join(PAGINE_DIR, f"{oggi}.md"), "w", encoding="utf-8") as f:
+            f.write(altri)
+
+
+def rimanda(oggi):
+    """Rispedisce gli annunci dell'ultima mail con la grafica attuale. Lo storico non cambia."""
+    with open(ULTIMA_FILE, encoding="utf-8") as f:
+        ultima = json.load(f)
+    offerte = ultima["offerte"]
+    print(f"🔁 Rimando l'ultima mail: {mail.oggetto(offerte)}")
+    stato = nl.invia_email(mail.genera_html(offerte, ultima["stat"]), mail.oggetto(offerte), mail.NOME)
+    if stato != "ok":
+        print(f"❌ Run FALLITA: invio email: {stato}")
+        sys.exit(1)
+    scrivi_pagina(offerte, oggi)
+
+
 def main():
     anteprima = "--anteprima" in sys.argv
     oggi = f"{adesso():%Y-%m-%d}"
+    if "--rimanda" in sys.argv:
+        return rimanda(oggi)
     print(f"\n🎯 LAVORO A PARIGI  {adesso():%d/%m/%Y %H:%M}{'  (anteprima, nessun invio)' if anteprima else ''}\n")
     try:
         seen = nl.carica_seen()
@@ -374,11 +399,9 @@ def main():
         print(f"❌ Run FALLITA: invio email: {stato}. Storico non aggiornato, si riprova alla prossima run")
         sys.exit(1)
 
-    altri = mail.pagina_altri(nuove)
-    if altri:                       # la mail la collega: il workflow la pubblica subito dopo l'invio
-        os.makedirs(PAGINE_DIR, exist_ok=True)
-        with open(os.path.join(PAGINE_DIR, f"{oggi}.md"), "w", encoding="utf-8") as f:
-            f.write(altri)
+    scrivi_pagina(nuove, oggi)
+    with open(ULTIMA_FILE, "w", encoding="utf-8") as f:
+        json.dump({"offerte": nuove, "stat": stat}, f, ensure_ascii=False)
     limite = f"{adesso() - timedelta(days=nl.GIORNI_OBLIO):%Y-%m-%d}"
     seen["proposte"] = {i: g for i, g in sorted(viste.items()) if g >= limite}
     # "storico" serve anche al riepilogo del lunedì di jobs-aggregator

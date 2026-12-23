@@ -15,6 +15,7 @@ Parigi (priorità massima), poi Italia. Lingua: italiano.
   Dal 23/12, perché Fra non la capiva: al massimo 10 annunci, un solo formato, niente etichette né gruppi; gli altri in `annunci/AAAA-MM-GG.md`, collegata in fondo.
 - Ogni giorno solo annunci mai inviati (chiesto da Fra il 23/12): `seen["proposte"]` tiene link e azienda+titolo, salvati solo
   se la mail è partita. `dati/in_attesa.json`: annunci trovati a mano da proporre una volta, svuotato dopo l'invio.
+  `dati/ultima_mail.json`: annunci dell'ultima mail; opzione `rimanda` del workflow = la rispedisce così com'è, senza toccare lo storico.
 - Aziende promettenti (chiesto da Fra il 23/12): entrano da sole nella mail dalla mappa di Parigi (`mappa/README.md`,
   `promettenti.py`, `dati/promettenti.json` generato, mai a mano). Per toglierne una: `dati/promettenti_tolte.txt`.
   Date degli annunci: `date_annunci.py`, solo dal portale o da datePosted, mai la data di lettura.

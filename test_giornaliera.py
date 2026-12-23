@@ -264,6 +264,7 @@ class TestRun(unittest.TestCase):
                  mock.patch.object(g.date_annunci, "dalla_pagina", return_value=("", "")), \
                  mock.patch.object(g, "carica_filtro", return_value=filtro), \
                  mock.patch.object(g, "ANTEPRIMA_FILE", os.path.join(d, "a.html")), \
+                 mock.patch.object(g, "ULTIMA_FILE", os.path.join(d, "ultima.json")), \
                  mock.patch.object(g, "IN_ATTESA_FILE", os.path.join(d, "attesa.json")), \
                  mock.patch.object(nl, "invia_email", return_value=invio) as invia, \
                  mock.patch.object(g.sys, "argv", ["giornaliera.py", *argv]):
@@ -310,6 +311,18 @@ class TestRun(unittest.TestCase):
             self.lancia({"ids": {}}, parigi=tante)
             with open(os.path.join(g.PAGINE_DIR, os.listdir(g.PAGINE_DIR)[0])) as f:
                 self.assertEqual(f.read().count("https://x.it/"), 190)
+
+    def test_rimanda_stessi_annunci(self):
+        o = {**offerta("Consulente"), "sezione": "parigi", "ambiti": ["spazio"], "dubbi": [], "lingua": [], "letto": True, "anni": None}
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, "ultima.json")
+            with open(f, "w") as h:
+                json.dump({"offerte": [o], "stat": STAT}, h)
+            with mock.patch.object(g, "ULTIMA_FILE", f), mock.patch.object(nl, "salva_seen") as salva, \
+                 mock.patch.object(nl, "invia_email", return_value="ok") as invia, mock.patch.object(g.sys, "argv", ["x", "--rimanda"]):
+                g.main()
+        self.assertIn("Consulente", invia.call_args.args[0])
+        salva.assert_not_called()
 
     def test_invio_fallito_non_salva(self):
         codice, _, seen = self.lancia({"ids": {}}, invio="auth")

@@ -21,6 +21,10 @@ on:
         description: "Invia anche se la mail di oggi è già partita"
         type: boolean
         default: false
+      rimanda:
+        description: "Rispedisce solo l'ultima mail, senza cercare annunci"
+        type: boolean
+        default: false
       senza_linkedin:
         description: "Salta LinkedIn (tetto di 15 annunci al giorno già usato)"
         type: boolean
@@ -77,14 +81,14 @@ jobs:
           EMAIL_DESTINATARIO: ${{ secrets.EMAIL_DESTINATARIO }}
           APIFY_TOKEN: ${{ !inputs.senza_linkedin && secrets.APIFY_TOKEN || '' }}   # facoltativo: senza, LinkedIn è saltato
           NEWSLETTER_FORZA: ${{ inputs.forza }}
-        run: python -u giornaliera.py
+        run: python -u giornaliera.py ${{ inputs.rimanda && '--rimanda' || '' }}
       - name: Commit storico e fonti
         if: always()
         run: |
           set -e
           git config --global user.name "github-actions"
           git config --global user.email "actions@github.com"
-          for f in dati/seen.json dati/fonti.json dati/in_attesa.json annunci; do if [ -e "$f" ]; then git add "$f"; fi; done
+          for f in dati/seen.json dati/fonti.json dati/in_attesa.json dati/ultima_mail.json annunci; do if [ -e "$f" ]; then git add "$f"; fi; done
           if git diff --staged --quiet; then echo "Nessuna modifica"; exit 0; fi
           git commit -m "aziende target: aggiorna storico offerte"
           for tentativo in 1 2 3; do
