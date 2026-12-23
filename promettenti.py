@@ -11,6 +11,7 @@ import re
 import unicodedata
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 
 import newsletter as nl
 
@@ -21,6 +22,21 @@ FILE_TOLTE = os.path.join(nl.DIR, "promettenti_tolte.txt")
 def norma(nome):
     t = unicodedata.normalize("NFKD", nome or "").encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+", "", t)
+
+
+# Volontariato e simili: il filtro comune non li conosce, su queste bacheche abbondano
+RE_NON_LAVORO = re.compile(r"(?i)\b(volunteer\w*|b[ée]n[ée]vol\w*|volontari\w*)\b")
+
+
+def valido(titolo, pubblicata, oggi=None):
+    """Falso per il volontariato e per gli annunci più vecchi di un anno (bacheche mai ripulite)."""
+    if RE_NON_LAVORO.search(titolo or ""):
+        return False
+    try:
+        eta = (date.fromisoformat(oggi or f"{date.today()}") - date.fromisoformat((pubblicata or "")[:10])).days
+    except ValueError:
+        return True                                     # senza data: resta, la data si cerca dopo
+    return eta <= nl.MAX_GIORNI_GIA_APERTA
 
 
 def tolte():
@@ -63,7 +79,7 @@ def leggi():
                 mancate.append(a["nome"])
                 continue
             for o in trovate:
-                if lb.a_parigi(o):
+                if lb.a_parigi(o) and valido(o["titolo"], o.get("data")):
                     sede = o["location"]
                     if not re.search(r"(?i)\bparis\b", sede):
                         sede = f"{sede}, Paris"

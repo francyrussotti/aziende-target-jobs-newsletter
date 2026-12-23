@@ -1,0 +1,1391 @@
+{
+ "nota": "Generato da mappa/crea_excel.py: criteri lì, in testa al file. Per togliere un'azienda scrivila in promettenti_tolte.txt.",
+ "aziende": [
+  {
+   "id": "AZ-010059",
+   "nome": "Ogilvy",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "ogilvy"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-011708",
+   "nome": "Marex",
+   "bacheche": [
+    {
+     "ats": "breezy",
+     "slug": "marex"
+    }
+   ],
+   "motivo": "5 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-014738",
+   "nome": "Valtech",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "valtech"
+    }
+   ],
+   "motivo": "1 annunci adatti",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-018609",
+   "nome": "A2MAC1",
+   "bacheche": [
+    {
+     "ats": "workable",
+     "slug": "a2mac1"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-021923",
+   "nome": "Ivalua",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "ivalua"
+    }
+   ],
+   "motivo": "3 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-022881",
+   "nome": "scaleway",
+   "bacheche": [
+    {
+     "ats": "lever",
+     "slug": "scaleway"
+    }
+   ],
+   "motivo": "24 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-025028",
+   "nome": "Launchmetrics",
+   "bacheche": [
+    {
+     "ats": "teamtailor",
+     "slug": "launchmetrics"
+    }
+   ],
+   "motivo": "1 annunci adatti",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-032084",
+   "nome": "brevo",
+   "bacheche": [
+    {
+     "ats": "lever",
+     "slug": "brevo"
+    }
+   ],
+   "motivo": "1 annunci adatti",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-032749",
+   "nome": "Lemonway",
+   "bacheche": [
+    {
+     "ats": "recruitee",
+     "slug": "lemonwayjobcareers"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-035728",
+   "nome": "MWM",
+   "bacheche": [
+    {
+     "ats": "teamtailor",
+     "slug": "mwm"
+    }
+   ],
+   "motivo": "1 annunci adatti",
+   "startup": "sì",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-035824",
+   "nome": "KEDGE BS",
+   "bacheche": [
+    {
+     "ats": "teamtailor",
+     "slug": "groupekedgebusinessschool"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-038593",
+   "nome": "ledger",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "ledger"
+    }
+   ],
+   "motivo": "12 annunci senza francese obbligatorio",
+   "startup": "sì",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-038799",
+   "nome": "Mirakl",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "mirakl"
+    }
+   ],
+   "motivo": "8 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-038867",
+   "nome": "Expliseat",
+   "bacheche": [
+    {
+     "ats": "teamtailor",
+     "slug": "expliseat"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-044240",
+   "nome": "Airbnb",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "airbnb"
+    }
+   ],
+   "motivo": "3 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-048100",
+   "nome": "CybelAngel",
+   "bacheche": [
+    {
+     "ats": "teamtailor",
+     "slug": "cybelangel"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-048248",
+   "nome": "UpSlide",
+   "bacheche": [
+    {
+     "ats": "recruitee",
+     "slug": "upslide"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-048277",
+   "nome": "Anaplan",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "anaplan"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-048397",
+   "nome": "voodoo",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "voodoo"
+    }
+   ],
+   "motivo": "42 annunci senza francese obbligatorio",
+   "startup": "sì",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-048975",
+   "nome": "Youtrust",
+   "bacheche": [
+    {
+     "ats": "teamtailor",
+     "slug": "yousign"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-049016",
+   "nome": "doctolib",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "doctolib"
+    }
+   ],
+   "motivo": "22 annunci senza francese obbligatorio",
+   "startup": "sì",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-050727",
+   "nome": "Everpure",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "purestorage"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-051470",
+   "nome": "Wiremind",
+   "bacheche": [
+    {
+     "ats": "teamtailor",
+     "slug": "wiremind-1714146283"
+    }
+   ],
+   "motivo": "5 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-051627",
+   "nome": "Stripe",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "stripe"
+    }
+   ],
+   "motivo": "3 annunci senza francese obbligatorio",
+   "startup": "sì",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-051729",
+   "nome": "TOPPAN Security",
+   "bacheche": [
+    {
+     "ats": "teamtailor",
+     "slug": "toppansecurity"
+    }
+   ],
+   "motivo": "1 annunci adatti",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-052534",
+   "nome": "Deliveroo ",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "deliveroo"
+    }
+   ],
+   "motivo": "1 annunci adatti",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-052872",
+   "nome": "DataDome",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "ddome"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-053511",
+   "nome": "Datadog",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "datadog"
+    }
+   ],
+   "motivo": "23 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-054022",
+   "nome": "MyTraffic",
+   "bacheche": [
+    {
+     "ats": "teamtailor",
+     "slug": "mytraffic"
+    }
+   ],
+   "motivo": "3 annunci senza francese obbligatorio",
+   "startup": "sì",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-056042",
+   "nome": "Zscaler",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "zscaler"
+    }
+   ],
+   "motivo": "3 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-058425",
+   "nome": "convelio",
+   "bacheche": [
+    {
+     "ats": "lever",
+     "slug": "convelio"
+    }
+   ],
+   "motivo": "1 annunci adatti",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-059397",
+   "nome": "Audencia",
+   "bacheche": [
+    {
+     "ats": "teamtailor",
+     "slug": "audencia"
+    }
+   ],
+   "motivo": "4 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-059965",
+   "nome": "Veesion",
+   "bacheche": [
+    {
+     "ats": "teamtailor",
+     "slug": "veesionvf"
+    }
+   ],
+   "motivo": "2 annunci adatti",
+   "startup": "sì",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-060769",
+   "nome": "akur8",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "akur8"
+    }
+   ],
+   "motivo": "7 annunci senza francese obbligatorio",
+   "startup": "sì",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-061367",
+   "nome": "Databricks",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "databricks"
+    }
+   ],
+   "motivo": "1 annunci adatti",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-061921",
+   "nome": "Qube Research & Technologies",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "quberesearchandtechnologies"
+    }
+   ],
+   "motivo": "17 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-061999",
+   "nome": "outsight",
+   "bacheche": [
+    {
+     "ats": "lever",
+     "slug": "outsight"
+    }
+   ],
+   "motivo": "1 annunci adatti",
+   "startup": "sì",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-065057",
+   "nome": "HelloFresh",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "hellofresh"
+    }
+   ],
+   "motivo": "3 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-065669",
+   "nome": "Navan",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "tripactions"
+    }
+   ],
+   "motivo": "3 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-067404",
+   "nome": "dedale intelligence",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "dedale-intelligence"
+    }
+   ],
+   "motivo": "9 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-068069",
+   "nome": "Deezer",
+   "bacheche": [
+    {
+     "ats": "teamtailor",
+     "slug": "deezer"
+    }
+   ],
+   "motivo": "6 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-069698",
+   "nome": "Braze",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "braze"
+    }
+   ],
+   "motivo": "4 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-070131",
+   "nome": "dotfile",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "dotfile"
+    }
+   ],
+   "motivo": "5 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-073109",
+   "nome": "Payhawk",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "payhawkio"
+    }
+   ],
+   "motivo": "1 annunci adatti",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-073543",
+   "nome": "mistral ai",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "mistral.ai"
+    }
+   ],
+   "motivo": "2 annunci adatti",
+   "startup": "sì",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-074100",
+   "nome": "harmattan ai",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "harmattan-ai"
+    }
+   ],
+   "motivo": "76 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-074918",
+   "nome": "Epi Company",
+   "bacheche": [
+    {
+     "ats": "teamtailor",
+     "slug": "epicompany"
+    }
+   ],
+   "motivo": "1 annunci adatti",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075290",
+   "nome": "Blockchain.com",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "blockchain"
+    }
+   ],
+   "motivo": "4 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075302",
+   "nome": "Ebury",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "ebury"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075304",
+   "nome": "Fanatics Commerce ",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "fanaticscommerce"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075307",
+   "nome": "Flexport",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "flexport"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075311",
+   "nome": "Horizon Trading Solutions",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "horizontradingsolutions"
+    }
+   ],
+   "motivo": "1 annunci adatti",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075312",
+   "nome": "Hourglass Cosmetics",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "hourglasscosmetics"
+    }
+   ],
+   "motivo": "3 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075327",
+   "nome": "OneStream",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "onestream"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075335",
+   "nome": "Rubrik Job Board",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "rubrik"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075344",
+   "nome": "Telnyx",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "telnyx54"
+    }
+   ],
+   "motivo": "3 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075367",
+   "nome": "adsquare GmbH",
+   "bacheche": [
+    {
+     "ats": "personio",
+     "slug": "adsquare"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075378",
+   "nome": "DeepHealth",
+   "bacheche": [
+    {
+     "ats": "recruitee",
+     "slug": "deephealth"
+    }
+   ],
+   "motivo": "3 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075379",
+   "nome": "EMERTON GROUP",
+   "bacheche": [
+    {
+     "ats": "recruitee",
+     "slug": "emertongroup"
+    }
+   ],
+   "motivo": "5 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075407",
+   "nome": "TransPerfect",
+   "bacheche": [
+    {
+     "ats": "recruitee",
+     "slug": "tgs"
+    },
+    {
+     "ats": "recruitee",
+     "slug": "transperfect"
+    },
+    {
+     "ats": "recruitee",
+     "slug": "transperfect4"
+    }
+   ],
+   "motivo": "39 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075512",
+   "nome": "BOOST",
+   "bacheche": [
+    {
+     "ats": "teamtailor",
+     "slug": "boost-1743083678"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075554",
+   "nome": "Huawei Europe",
+   "bacheche": [
+    {
+     "ats": "teamtailor",
+     "slug": "huaweidusseldorf-1719303222"
+    }
+   ],
+   "motivo": "3 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075555",
+   "nome": "Indefi",
+   "bacheche": [
+    {
+     "ats": "teamtailor",
+     "slug": "indefi"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075569",
+   "nome": "Mangopay",
+   "bacheche": [
+    {
+     "ats": "teamtailor",
+     "slug": "mangopay"
+    }
+   ],
+   "motivo": "4 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075572",
+   "nome": "Mendo.ai",
+   "bacheche": [
+    {
+     "ats": "teamtailor",
+     "slug": "mendoai-1730204279"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075590",
+   "nome": "QuTwo",
+   "bacheche": [
+    {
+     "ats": "teamtailor",
+     "slug": "qutwo"
+    }
+   ],
+   "motivo": "1 annunci adatti",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075596",
+   "nome": "Spiko",
+   "bacheche": [
+    {
+     "ats": "teamtailor",
+     "slug": "spiko"
+    }
+   ],
+   "motivo": "6 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075598",
+   "nome": "swan.io",
+   "bacheche": [
+    {
+     "ats": "teamtailor",
+     "slug": "swanio"
+    }
+   ],
+   "motivo": "1 annunci adatti",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075602",
+   "nome": "TeamViewer Germany GmbH",
+   "bacheche": [
+    {
+     "ats": "teamtailor",
+     "slug": "teamviewer"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075624",
+   "nome": "TaptapSend",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "TaptapSend"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075625",
+   "nome": "airwallex",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "airwallex"
+    }
+   ],
+   "motivo": "4 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075626",
+   "nome": "alan",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "alan"
+    }
+   ],
+   "motivo": "25 annunci senza francese obbligatorio",
+   "startup": "sì",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075627",
+   "nome": "alta ares",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "alta-ares"
+    }
+   ],
+   "motivo": "1 annunci adatti",
+   "startup": "sì",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075632",
+   "nome": "arrive",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "arrive"
+    }
+   ],
+   "motivo": "3 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075634",
+   "nome": "beparallel",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "beparallel"
+    }
+   ],
+   "motivo": "11 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075640",
+   "nome": "cohere",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "cohere"
+    }
+   ],
+   "motivo": "4 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075641",
+   "nome": "comand ai",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "comand-ai"
+    }
+   ],
+   "motivo": "7 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075654",
+   "nome": "hexa",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "hexa"
+    }
+   ],
+   "motivo": "9 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075658",
+   "nome": "jitter video",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "jitter-video"
+    }
+   ],
+   "motivo": "3 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075666",
+   "nome": "legora",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "legora"
+    }
+   ],
+   "motivo": "7 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075667",
+   "nome": "lemlist",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "lemlist"
+    }
+   ],
+   "motivo": "6 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075670",
+   "nome": "lightspeedhq",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "lightspeedhq"
+    }
+   ],
+   "motivo": "3 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075671",
+   "nome": "lithosquare",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "lithosquare"
+    }
+   ],
+   "motivo": "3 annunci senza francese obbligatorio",
+   "startup": "sì",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075674",
+   "nome": "marble",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "marble"
+    }
+   ],
+   "motivo": "3 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075676",
+   "nome": "mergemoney",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "mergemoney"
+    }
+   ],
+   "motivo": "5 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075677",
+   "nome": "monday com",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "monday.com"
+    }
+   ],
+   "motivo": "4 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075685",
+   "nome": "openai",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "openai"
+    }
+   ],
+   "motivo": "11 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075688",
+   "nome": "paradox",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "paradox"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075692",
+   "nome": "pragmatike",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "pragmatike"
+    }
+   ],
+   "motivo": "8 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075698",
+   "nome": "snowflake",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "snowflake"
+    }
+   ],
+   "motivo": "4 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075711",
+   "nome": "uncovr",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "uncovr"
+    }
+   ],
+   "motivo": "5 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075713",
+   "nome": "vibe",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "vibe"
+    }
+   ],
+   "motivo": "6 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075716",
+   "nome": "voize",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "voize"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075719",
+   "nome": "yubo",
+   "bacheche": [
+    {
+     "ats": "ashby",
+     "slug": "yubo"
+    }
+   ],
+   "motivo": "1 annunci adatti",
+   "startup": "sì",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075721",
+   "nome": "aicurrent",
+   "bacheche": [
+    {
+     "ats": "bamboohr",
+     "slug": "aicurrent"
+    }
+   ],
+   "motivo": "1 annunci adatti",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075725",
+   "nome": "booxi",
+   "bacheche": [
+    {
+     "ats": "bamboohr",
+     "slug": "booxi"
+    }
+   ],
+   "motivo": "1 annunci adatti",
+   "startup": "sì",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075748",
+   "nome": "riotgames",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "riotgames"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075755",
+   "nome": "alice bob",
+   "bacheche": [
+    {
+     "ats": "lever",
+     "slug": "alice-bob"
+    }
+   ],
+   "motivo": "26 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075756",
+   "nome": "alimentiv 2",
+   "bacheche": [
+    {
+     "ats": "lever",
+     "slug": "alimentiv-2"
+    }
+   ],
+   "motivo": "1 annunci adatti",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075762",
+   "nome": "coinmarketcap",
+   "bacheche": [
+    {
+     "ats": "lever",
+     "slug": "coinmarketcap"
+    }
+   ],
+   "motivo": "2 annunci adatti",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075765",
+   "nome": "infinit",
+   "bacheche": [
+    {
+     "ats": "lever",
+     "slug": "infinit"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075766",
+   "nome": "malt",
+   "bacheche": [
+    {
+     "ats": "lever",
+     "slug": "malt"
+    }
+   ],
+   "motivo": "11 annunci senza francese obbligatorio",
+   "startup": "sì",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075772",
+   "nome": "odaseva",
+   "bacheche": [
+    {
+     "ats": "lever",
+     "slug": "odaseva"
+    }
+   ],
+   "motivo": "4 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075779",
+   "nome": "tsmg",
+   "bacheche": [
+    {
+     "ats": "lever",
+     "slug": "tsmg"
+    }
+   ],
+   "motivo": "12 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075783",
+   "nome": "veeva",
+   "bacheche": [
+    {
+     "ats": "lever",
+     "slug": "veeva"
+    }
+   ],
+   "motivo": "1 annunci adatti",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075788",
+   "nome": "intandem",
+   "bacheche": [
+    {
+     "ats": "pinpoint",
+     "slug": "intandem"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  }
+ ]
+}

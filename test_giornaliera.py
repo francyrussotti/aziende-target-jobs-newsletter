@@ -341,6 +341,13 @@ class TestPromettenti(unittest.TestCase):
         self.assertEqual([(x["azienda"], x["url"], x["location"]) for x in offerte], [("Delta", "u1", "Massy, France, Paris")])
         self.assertEqual((mancate, lette), (["Rotta"], 1))
 
+    def test_valido(self):
+        v = lambda titolo, data="2026-12-01": g.promettenti.valido(titolo, data, "2026-12-23")
+        self.assertTrue(v("Business Developer"))
+        self.assertTrue(v("Business Developer", ""))
+        self.assertFalse(v("Venture Capital Event Volunteer"))
+        self.assertFalse(v("Business Developer", "2025-12-01"))
+
 
 class TestLinkedin(unittest.TestCase):
     ANNUNCIO = {"title": "Partnerships Manager", "companyName": "Acme", "location": "Paris, Île-de-France, France",

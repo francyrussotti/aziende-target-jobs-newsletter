@@ -8,8 +8,11 @@ anteprima.json, se c'è, dà le date di pubblicazione recuperate dalle pagine de
 PROMETTENTI: un'azienda entra nella mail se la sua bacheca è leggibile, non è già seguita da
 un'altra fonte della mail e vale almeno una di queste condizioni:
   1. ha almeno un annuncio a Parigi/IDF che passa il filtro della mail;
-  2. ha almeno 2 annunci a Parigi/IDF in inglese o italiano senza francese obbligatorio, e non
-     risulta di settore C con un abbinamento affidabile al registro.
+  2. ha almeno 2 annunci a Parigi/IDF in inglese o italiano senza francese obbligatorio, di cui
+     almeno uno di area business (RE_BUSINESS nel titolo), e non risulta di settore C con un
+     abbinamento affidabile al registro.
+Non contano volontariato e annunci più vecchi di un anno (promettenti.valido) né le bacheche di
+mappa/bacheche_escluse.csv (dimostrazioni, copie, annunci non di lavoro).
 Chi entra resta finché la bacheca esiste. Per togliere un'azienda: dati/promettenti_tolte.txt.
 
 Gli ID (AZ-000001…) stanno in mappa/id_aziende.csv.gz: chi c'è già tiene il suo, le aziende
@@ -31,6 +34,7 @@ import xlsxwriter
 
 QUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(QUI.parent))
+import promettenti as fonte_mail  # noqa: E402
 PROMETTENTI_FILE = QUI.parent / "dati/promettenti.json"
 ANNO = date.today().year
 ID_FILE = QUI / "id_aziende.csv.gz"
@@ -198,6 +202,12 @@ def startup(a, fonti):
 
 
 # ---------------------------------------------------------------- promettenti
+RE_BUSINESS = re.compile(
+    r"(?i)\b(business|partner\w*|growth|marketing|customer|client\w*|account|sales|commercial|consult\w*|strateg\w*|"
+    r"innovation|programmes?|programs?|project|operations|chief of staff|venture|ecosystem|community|communication\w*|"
+    r"deployment|bid|grants?|proposal|market)\b")
+
+
 def scegli_promettenti(d):
     """Aggiorna dati/promettenti.json e segna in d["con"] perché un'azienda entra o no."""
     vecchie = json.loads(PROMETTENTI_FILE.read_text())["aziende"] if PROMETTENTI_FILE.exists() else []
@@ -211,7 +221,9 @@ def scegli_promettenti(d):
         if a["bacheche"]:
             fuori[a["id"]] = a
     for c in d["con"].values():
-        buoni = sum(o["lingua_testo"] in ("en", "it") and o["francese_richiesto"] != "1" for o in c["annunci"])
+        senza_francese = [o for o in c["annunci"] if o["lingua_testo"] in ("en", "it") and o["francese_richiesto"] != "1"
+                          and fonte_mail.valido(o["titolo"], o["data"])]
+        buoni = len(senza_francese) if any(RE_BUSINESS.search(o["titolo"]) for o in senza_francese) else 0
         seguita = [b for b in c["bacheche"] if b["origine"].startswith("lista:") or b["origine"] == "paris-jobs"]
         settore_c = c["az"] and c["fid"] in ("alta", "media") and classe(c["az"]["naf"]) == "C"
         nuove = [{"ats": b["ats"], "slug": b["slug"]} for b in c["bacheche"] if b not in seguita]
@@ -257,7 +269,8 @@ def prepara(sirene, bach, cartella_startup, date_note):
         da_lista[x["id_az"]] = x["id"]
 
     # Bacheche con annunci a Parigi/IDF
-    bacheche = [b for b in leggi_csv(bach / "bacheche_lette.csv")]
+    escluse = {(r["ats"], r["slug"].lower()) for r in leggi_csv(QUI / "bacheche_escluse.csv")}
+    bacheche = [b for b in leggi_csv(bach / "bacheche_lette.csv") if (b["ats"], b["slug"].lower()) not in escluse]
     annunci = leggi_csv(bach / "annunci.csv.gz")
     con, per_chiave = {}, {}
     # prima quelle con nome dichiarato: chi ha solo lo slug si unisce a loro se coincide
@@ -288,7 +301,8 @@ def prepara(sirene, bach, cartella_startup, date_note):
     for c in con.values():
         a = c["az"] if c["fid"] in ("alta", "media") else None
         c["startup"] = startup(a, st_nome.get(norma(c["nome"]), set()) | (st_siren.get(a["siren"], set()) if a else set()))
-    adatti = json.loads((bach / "annunci_adatti.json").read_text())
+    adatti = [o for o in json.loads((bach / "annunci_adatti.json").read_text())
+              if (o["ats"], o["slug"].lower()) not in escluse and fonte_mail.valido(o["titolo"], o["data"])]
     for o in adatti:
         if o["url"] in date_note:
             o["data"], o["data_tipo"] = date_note[o["url"]]
@@ -572,7 +586,7 @@ def scrivi(d, uscita):
             ("Dato o giudizio", "Intestazione blu = dato della fonte. Intestazione marrone = classificazione o abbinamento mio."),
             ("Perché non 3 milioni di righe", "Excel si ferma a 1.048.576 righe per foglio. I livelli 0-2 sono conteggi; i nomi partono dalle aziende con almeno 10 dipendenti."),
             ("Startup", "Sì = compare in un elenco pubblico (French Tech Next40/120 e French Tech 2030 del 2026 da dealroom.co, Station F, Y Combinator Francia) oppure nel portafoglio di un fondo ed è nata da meno di 15 anni. No = deduzione da età, dimensione, forma o settore. Incerto = nessuna prova sufficiente. La colonna «Criterio startup» dice quale regola ha deciso. L'assenza dagli elenchi non prova che non sia una startup."),
-            ("Aziende promettenti", "Entrano da sole nella mail se hanno almeno un annuncio a Parigi che passa il filtro, oppure almeno due annunci senza francese obbligatorio e un settore non improbabile. Il controllo si ripete ogni settimana. Per toglierne una basta scriverla in dati/promettenti_tolte.txt, o dirlo in chat."),
+            ("Aziende promettenti", "Entrano da sole nella mail se hanno almeno un annuncio a Parigi che passa il filtro, oppure almeno due annunci senza francese obbligatorio, di cui uno di area business, e un settore non improbabile. Non contano il volontariato, gli annunci più vecchi di un anno e poche bacheche finte o duplicate (mappa/bacheche_escluse.csv). Il controllo si ripete ogni settimana. Per toglierne una basta scriverla in dati/promettenti_tolte.txt, o dirlo in chat."),
             ("Limite: dipendenti", "Il dato è del 2024 e copre la Francia, non la zona. Le startup nate dopo risultano «non dichiarate»."),
             ("Limite: settore", "Il codice NAF lo dichiara l'azienda e spesso è sbagliato: Mistral AI risulta «servizi amministrativi d'ufficio» (82.11Z). Per questo gli annunci non sono filtrati per settore."),
             ("Limite: abbinamento", f"Il collegamento tra bacheca e registro è per nome. Sulle {len(con)} aziende con annunci: alta {fid['alta']}, media {fid['media']}, bassa {fid['bassa']}, nessuna {fid['nessuna']}. Con bassa o nessuna l'ID vale per la bacheca, non per il SIREN."),
