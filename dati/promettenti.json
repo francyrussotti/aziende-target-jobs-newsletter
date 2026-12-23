@@ -55,7 +55,7 @@
   },
   {
    "id": "AZ-022881",
-   "nome": "scaleway",
+   "nome": "Scaleway",
    "bacheche": [
     {
      "ats": "lever",
@@ -81,7 +81,7 @@
   },
   {
    "id": "AZ-029755",
-   "nome": "equativ",
+   "nome": "Equativ",
    "bacheche": [
     {
      "ats": "lever",
@@ -94,7 +94,7 @@
   },
   {
    "id": "AZ-032084",
-   "nome": "brevo",
+   "nome": "Brevo",
    "bacheche": [
     {
      "ats": "lever",
@@ -133,7 +133,7 @@
   },
   {
    "id": "AZ-038593",
-   "nome": "ledger",
+   "nome": "Ledger",
    "bacheche": [
     {
      "ats": "ashby",
@@ -198,7 +198,7 @@
   },
   {
    "id": "AZ-048397",
-   "nome": "voodoo",
+   "nome": "Voodoo",
    "bacheche": [
     {
      "ats": "ashby",
@@ -224,7 +224,7 @@
   },
   {
    "id": "AZ-049016",
-   "nome": "doctolib",
+   "nome": "Doctolib",
    "bacheche": [
     {
      "ats": "ashby",
@@ -276,7 +276,7 @@
   },
   {
    "id": "AZ-058425",
-   "nome": "convelio",
+   "nome": "Convelio",
    "bacheche": [
     {
      "ats": "lever",
@@ -302,7 +302,7 @@
   },
   {
    "id": "AZ-060769",
-   "nome": "akur8",
+   "nome": "Akur8",
    "bacheche": [
     {
      "ats": "ashby",
@@ -341,7 +341,7 @@
   },
   {
    "id": "AZ-061999",
-   "nome": "outsight",
+   "nome": "Outsight",
    "bacheche": [
     {
      "ats": "lever",
@@ -380,7 +380,7 @@
   },
   {
    "id": "AZ-067404",
-   "nome": "dedale intelligence",
+   "nome": "Dedale intelligence",
    "bacheche": [
     {
      "ats": "ashby",
@@ -419,7 +419,7 @@
   },
   {
    "id": "AZ-070131",
-   "nome": "dotfile",
+   "nome": "Dotfile",
    "bacheche": [
     {
      "ats": "ashby",
@@ -445,7 +445,7 @@
   },
   {
    "id": "AZ-073543",
-   "nome": "mistral ai",
+   "nome": "Mistral ai",
    "bacheche": [
     {
      "ats": "ashby",
@@ -458,7 +458,7 @@
   },
   {
    "id": "AZ-074100",
-   "nome": "harmattan ai",
+   "nome": "Harmattan ai",
    "bacheche": [
     {
      "ats": "ashby",
@@ -621,19 +621,6 @@
    "aggiunta": "2026-12-23"
   },
   {
-   "id": "AZ-075469",
-   "nome": "Rhaegal - Arago Sandbox",
-   "bacheche": [
-    {
-     "ats": "smartrecruiters",
-     "slug": "RhaegalSandbox"
-    }
-   ],
-   "motivo": "1 annunci adatti",
-   "startup": "incerto",
-   "aggiunta": "2026-12-23"
-  },
-  {
    "id": "AZ-075512",
    "nome": "BOOST",
    "bacheche": [
@@ -752,7 +739,7 @@
   },
   {
    "id": "AZ-075625",
-   "nome": "airwallex",
+   "nome": "Airwallex",
    "bacheche": [
     {
      "ats": "ashby",
@@ -765,7 +752,7 @@
   },
   {
    "id": "AZ-075626",
-   "nome": "alan",
+   "nome": "Alan",
    "bacheche": [
     {
      "ats": "ashby",
@@ -778,7 +765,7 @@
   },
   {
    "id": "AZ-075627",
-   "nome": "alta ares",
+   "nome": "Alta ares",
    "bacheche": [
     {
      "ats": "ashby",
@@ -791,7 +778,7 @@
   },
   {
    "id": "AZ-075632",
-   "nome": "arrive",
+   "nome": "Arrive",
    "bacheche": [
     {
      "ats": "ashby",
@@ -804,7 +791,7 @@
   },
   {
    "id": "AZ-075634",
-   "nome": "beparallel",
+   "nome": "Beparallel",
    "bacheche": [
     {
      "ats": "ashby",
@@ -817,7 +804,7 @@
   },
   {
    "id": "AZ-075640",
-   "nome": "cohere",
+   "nome": "Cohere",
    "bacheche": [
     {
      "ats": "ashby",
@@ -830,7 +817,7 @@
   },
   {
    "id": "AZ-075641",
-   "nome": "comand ai",
+   "nome": "Comand ai",
    "bacheche": [
     {
      "ats": "ashby",
@@ -843,7 +830,7 @@
   },
   {
    "id": "AZ-075658",
-   "nome": "jitter video",
+   "nome": "Jitter video",
    "bacheche": [
     {
      "ats": "ashby",
@@ -856,7 +843,7 @@
   },
   {
    "id": "AZ-075665",
-   "nome": "krakentech",
+   "nome": "Krakentech",
    "bacheche": [
     {
      "ats": "ashby",
@@ -869,7 +856,7 @@
   },
   {
    "id": "AZ-075666",
-   "nome": "legora",
+   "nome": "Legora",
    "bacheche": [
     {
      "ats": "ashby",
@@ -882,7 +869,7 @@
   },
   {
    "id": "AZ-075667",
-   "nome": "lemlist",
+   "nome": "Lemlist",
    "bacheche": [
     {
      "ats": "ashby",
@@ -895,7 +882,7 @@
   },
   {
    "id": "AZ-075670",
-   "nome": "lightspeedhq",
+   "nome": "Lightspeedhq",
    "bacheche": [
     {
      "ats": "ashby",
@@ -908,7 +895,7 @@
   },
   {
    "id": "AZ-075671",
-   "nome": "lithosquare",
+   "nome": "Lithosquare",
    "bacheche": [
     {
      "ats": "ashby",
@@ -921,7 +908,7 @@
   },
   {
    "id": "AZ-075674",
-   "nome": "marble",
+   "nome": "Marble",
    "bacheche": [
     {
      "ats": "ashby",
@@ -934,7 +921,7 @@
   },
   {
    "id": "AZ-075676",
-   "nome": "mergemoney",
+   "nome": "Mergemoney",
    "bacheche": [
     {
      "ats": "ashby",
@@ -947,7 +934,7 @@
   },
   {
    "id": "AZ-075677",
-   "nome": "monday com",
+   "nome": "Monday com",
    "bacheche": [
     {
      "ats": "ashby",
@@ -960,7 +947,7 @@
   },
   {
    "id": "AZ-075685",
-   "nome": "openai",
+   "nome": "Openai",
    "bacheche": [
     {
      "ats": "ashby",
@@ -973,7 +960,7 @@
   },
   {
    "id": "AZ-075688",
-   "nome": "paradox",
+   "nome": "Paradox",
    "bacheche": [
     {
      "ats": "ashby",
@@ -986,7 +973,7 @@
   },
   {
    "id": "AZ-075692",
-   "nome": "pragmatike",
+   "nome": "Pragmatike",
    "bacheche": [
     {
      "ats": "ashby",
@@ -999,7 +986,7 @@
   },
   {
    "id": "AZ-075698",
-   "nome": "snowflake",
+   "nome": "Snowflake",
    "bacheche": [
     {
      "ats": "ashby",
@@ -1012,7 +999,7 @@
   },
   {
    "id": "AZ-075711",
-   "nome": "uncovr",
+   "nome": "Uncovr",
    "bacheche": [
     {
      "ats": "ashby",
@@ -1025,7 +1012,7 @@
   },
   {
    "id": "AZ-075713",
-   "nome": "vibe",
+   "nome": "Vibe",
    "bacheche": [
     {
      "ats": "ashby",
@@ -1038,7 +1025,7 @@
   },
   {
    "id": "AZ-075719",
-   "nome": "yubo",
+   "nome": "Yubo",
    "bacheche": [
     {
      "ats": "ashby",
@@ -1051,7 +1038,7 @@
   },
   {
    "id": "AZ-075721",
-   "nome": "aicurrent",
+   "nome": "Aicurrent",
    "bacheche": [
     {
      "ats": "bamboohr",
@@ -1064,7 +1051,7 @@
   },
   {
    "id": "AZ-075725",
-   "nome": "booxi",
+   "nome": "Booxi",
    "bacheche": [
     {
      "ats": "bamboohr",
@@ -1076,21 +1063,8 @@
    "aggiunta": "2026-12-23"
   },
   {
-   "id": "AZ-075728",
-   "nome": "ducker",
-   "bacheche": [
-    {
-     "ats": "bamboohr",
-     "slug": "ducker"
-    }
-   ],
-   "motivo": "1 annunci adatti",
-   "startup": "incerto",
-   "aggiunta": "2026-12-23"
-  },
-  {
    "id": "AZ-075748",
-   "nome": "riotgames",
+   "nome": "Riotgames",
    "bacheche": [
     {
      "ats": "greenhouse",
@@ -1103,7 +1077,7 @@
   },
   {
    "id": "AZ-075755",
-   "nome": "alice bob",
+   "nome": "Alice bob",
    "bacheche": [
     {
      "ats": "lever",
@@ -1116,7 +1090,7 @@
   },
   {
    "id": "AZ-075756",
-   "nome": "alimentiv 2",
+   "nome": "Alimentiv",
    "bacheche": [
     {
      "ats": "lever",
@@ -1129,7 +1103,7 @@
   },
   {
    "id": "AZ-075766",
-   "nome": "malt",
+   "nome": "Malt",
    "bacheche": [
     {
      "ats": "lever",
@@ -1142,7 +1116,7 @@
   },
   {
    "id": "AZ-075772",
-   "nome": "odaseva",
+   "nome": "Odaseva",
    "bacheche": [
     {
      "ats": "lever",
@@ -1155,7 +1129,7 @@
   },
   {
    "id": "AZ-075779",
-   "nome": "tsmg",
+   "nome": "Tsmg",
    "bacheche": [
     {
      "ats": "lever",
@@ -1168,7 +1142,7 @@
   },
   {
    "id": "AZ-075783",
-   "nome": "veeva",
+   "nome": "Veeva",
    "bacheche": [
     {
      "ats": "lever",
@@ -1181,7 +1155,7 @@
   },
   {
    "id": "AZ-075788",
-   "nome": "intandem",
+   "nome": "Intandem",
    "bacheche": [
     {
      "ats": "pinpoint",

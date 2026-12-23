@@ -24,12 +24,12 @@ def norma(nome):
     return re.sub(r"[^a-z0-9]+", "", t)
 
 
-# Volontariato e simili: il filtro comune non li conosce, su queste bacheche abbondano
-RE_NON_LAVORO = re.compile(r"(?i)\b(volunteer\w*|b[ée]n[ée]vol\w*|volontari\w*)\b")
+# Volontariato e lavoro occasionale: il filtro comune non li conosce, su queste bacheche abbondano
+RE_NON_LAVORO = re.compile(r"(?i)\b(volunteer\w*|b[ée]n[ée]vol\w*|volontari\w*|vacataires?)\b")
 
 
 def valido(titolo, pubblicata, oggi=None):
-    """Falso per il volontariato e per gli annunci più vecchi di un anno (bacheche mai ripulite)."""
+    """Falso per volontariato e lavoro occasionale e per gli annunci più vecchi di un anno (bacheche mai ripulite)."""
     if RE_NON_LAVORO.search(titolo or ""):
         return False
     try:

@@ -278,6 +278,9 @@ def prepara(sirene, bach, cartella_startup, date_note):
     for b in sorted((b for b in bacheche if int(b["n_parigi"] or 0)), key=lambda b: (not b["nome"], b["ats"], b["slug"])):
         dichiarato = bool(b["nome"])
         nome = b["nome"] or re.sub(r"[-_.]+", " ", re.sub(r"%20", " ", b["slug"])).strip()
+        if not dichiarato:                              # "alimentiv-2" → "Alimentiv"
+            nome = re.sub(r" \d+$", "", nome)
+            nome = nome[:1].upper() + nome[1:]
         a, fid, nota = reg.cerca(nome, dichiarato)
         k = f"bacheca:{b['ats']}:{b['slug'].lower()}"
         chiavi = []
