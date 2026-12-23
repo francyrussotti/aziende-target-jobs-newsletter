@@ -201,6 +201,13 @@ class TestRun(unittest.TestCase):
 
 
 class TestRaccoltaParigi(unittest.TestCase):
+    def test_timeout_riprovato(self):
+        get = mock.Mock(side_effect=[rp.requests.Timeout(), "ok"])
+        self.assertEqual(rp.con_riprove(get, attese=(0, 0))("https://x.it", timeout=1), "ok")
+        get = mock.Mock(side_effect=rp.requests.Timeout())
+        with self.assertRaises(rp.requests.Timeout):
+            rp.con_riprove(get, attese=(0, 0))("https://x.it")
+
     def test_descrizione_conservata_e_fonte_rotta(self):
         m = types.SimpleNamespace(pulisci_html=lambda t: t, passa_filtri=lambda t, l, d: d == "testo lungo",
                                   _TITOLO_ESCLUSO=re.compile("senior", re.I),
@@ -220,7 +227,7 @@ class TestRaccoltaParigi(unittest.TestCase):
         r = rp.raccogli(m)
         self.assertEqual(r["offerte"][0]["testo"], "testo lungo")
         self.assertEqual((r["conteggi"], len(r["errori"])), ({"Lever": 1}, len(rp.FONTI) - 1))
-        self.assertIn("partoo", m.LEVER_SLUGS)
+        self.assertIn("insiderone", m.LEVER_SLUGS)
         italiano = "Siamo alla ricerca di una persona che si occupi dei nostri clienti in Italia e della crescita. " * 6
         self.assertTrue(m.passa_filtri("Account Manager Italian Market", "Paris", italiano))
         self.assertFalse(m.passa_filtri("Senior Account Manager Italian Market", "Paris", italiano))

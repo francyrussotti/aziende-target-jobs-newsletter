@@ -13,6 +13,9 @@ import os
 import re
 import sys
 import threading
+import time
+
+import requests
 
 import lingue
 
@@ -21,8 +24,8 @@ FONTI = [("Greenhouse", "scrape_greenhouse"), ("Lever", "scrape_lever"), ("Ashby
 
 
 # Aziende con ruoli sul mercato italiano a Parigi che l'auto-discovery di Paris Jobs non ha
-# (portali letti dai link degli annunci, 23/12/2026)
-AZIENDE_IN_PIU = {"LEVER_SLUGS": ["insiderone", "partoo", "tryriot"]}
+# (Partoo e Riot provate il 23/12/2026: bacheca Lever non più pubblica, 404)
+AZIENDE_IN_PIU = {"LEVER_SLUGS": ["insiderone"]}
 
 RE_DA_SPIEGARE = re.compile(r"(?i)\b(ital(y|ian|ia|ien)|partnerships?)\b")
 
@@ -58,6 +61,18 @@ def conserva_descrizioni(modulo, scartati):
     modulo.passa_filtri, modulo._con_azienda = passa_filtri, _con_azienda
 
 
+def con_riprove(get, attese=(2, 6)):
+    """Paris Jobs non riprova: un timeout e gli annunci di un'azienda mancano per un giorno."""
+    def riprova(url, **kw):
+        for attesa in attese:
+            try:
+                return get(url, **kw)
+            except (requests.Timeout, requests.ConnectionError):
+                time.sleep(attesa)
+        return get(url, **kw)
+    return riprova
+
+
 def raccogli(modulo):
     offerte, conteggi, errori, scartati = [], {}, {}, []
     conserva_descrizioni(modulo, scartati)
@@ -79,6 +94,7 @@ def main():
     os.chdir(cartella)
     sys.path.insert(0, os.getcwd())
     import paris_job_newsletter as modulo
+    requests.get = con_riprove(requests.get)
     risultato = raccogli(modulo)
     with open(uscita, "w", encoding="utf-8") as f:
         json.dump(risultato, f, ensure_ascii=False)
