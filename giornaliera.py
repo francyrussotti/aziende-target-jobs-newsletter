@@ -1,10 +1,11 @@
 # ============================================================
 #  🎯 MAIL GIORNALIERA: offerte nuove per lavorare a Parigi
 #
-#  Tre bacini di annunci:
+#  Quattro bacini di annunci:
 #   1. le aziende della lista "Aziende Target Europa" (newsletter.py, fonti.py)
 #   2. le altre aziende di Parigi (raccolta_parigi.py, codice di Paris Jobs)
-#   3. LinkedIn, ultime 24 ore, se c'è il secret APIFY_TOKEN (linkedin.py)
+#   3. le aziende promettenti della mappa di Parigi (promettenti.py)
+#   4. LinkedIn, ultime 24 ore, se c'è il secret APIFY_TOKEN (linkedin.py)
 #  Un solo filtro: quello di jobs-aggregator (config.yaml), per non averne due copie.
 #
 #  python giornaliera.py              → invia la mail del giorno
@@ -23,11 +24,13 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
+import date_annunci
 import fonti as tf
 import lingue
 import linkedin
 import mail
 import newsletter as nl
+import promettenti
 
 FILTRO_DIR = os.environ.get("FILTRO_DIR", "jobs-aggregator")
 PARIGI_DIR = os.environ.get("PARIGI_DIR", "francyrussotti-paris")
@@ -298,6 +301,12 @@ def main():
     risultati = nl.raccogli(aziende, nl.carica_fonti(aziende))
     parigi = leggi_parigi()
     lista, altre = candidate_target(aziende, risultati), candidate_parigi(parigi)
+    try:
+        dalla_mappa, mappa_mancate, mappa_lette = promettenti.leggi()
+    except Exception as e:              # la mappa è un di più: la mail parte comunque
+        dalla_mappa, mappa_mancate, mappa_lette = [], [f"mappa di Parigi ({e.__class__.__name__})"], 0
+    della_mappa = candidate_parigi({"offerte": dalla_mappa})
+    print(f"🗺️  Mappa di Parigi: {len(della_mappa)} annunci da {mappa_lette} bacheche, {len(mappa_mancate)} non lette")
     # In fondo: a parità di annuncio vince il link dell'azienda, non quello di LinkedIn
     da_linkedin, errore_linkedin = linkedin.leggi()
     social = candidate_parigi({"offerte": in_attesa() + (da_linkedin or [])})
@@ -307,21 +316,24 @@ def main():
 
     # L'anteprima parte da zero, altrimenti dopo l'invio del giorno sarebbe sempre vuota
     viste = {} if anteprima else dict(seen.get("proposte") or {})
-    tutte = lista + altre + social
+    # Aziende tolte da Fra (dati/promettenti_tolte.txt): via da ogni fonte
+    via = promettenti.tolte()
+    tutte = [o for o in lista + altre + della_mappa + social if promettenti.norma(o["azienda"]) not in via]
     nuove, escluse = approfondisci(scegli(tutte, filtro, viste, oggi))
+    date_annunci.completa(nuove, oggi, filtro.giorni_vecchio or 60)
     for o, motivo in escluse:
         print(f"   ✂️  {o['azienda'][:30]} · {o['titolo'][:60]} → {motivo}")
     for o in nuove:
         print(f"   • [{o['sezione']}] {o['azienda']} | {o['titolo']} | {o['sede']} | {mail.testo_lingua(o)} | "
-              f"{mail.testo_debole(o)} | {o['url']}")
+              f"{mail.testo_debole(o)} | {o['data'] or 'senza data'} {o['data_tipo']} | {o['url']}")
         if o["letto"] and not o["anni"] and o["frasi_anni"]:
             print(f"       anni citati ma non riconosciuti come requisito: {o['frasi_anni'][:3]}")
 
     errori = [aziende[r[0]]["n"] for r in risultati if r[3]]
     lette_lista = sum(len(r[2] or []) for r in risultati)
-    stat = {"letti": lette_lista + len(altre) + len(social), "letti_linkedin": len(da_linkedin or []),
+    stat = {"letti": lette_lista + len(altre) + len(della_mappa) + len(social), "letti_linkedin": len(da_linkedin or []),
             "linkedin": errore_linkedin, "letti_lista": lette_lista, "letti_parigi": len(altre),
-            "escluse": len(escluse), "problemi": list(dict.fromkeys(list(parigi["errori"]) + errori))}
+            "escluse": len(escluse), "problemi": list(dict.fromkeys(list(parigi["errori"]) + errori + mappa_mancate))}
     # Rete caduta: "nessuna offerta nuova" sarebbe falso, quindi la run fallisce senza inviare
     rete_ko = len(errori) > len(risultati) / 2 or not altre
     print(f"\n📊 {stat['letti']} annunci · {len(nuove)} nuovi · {len(escluse)} esclusi per lingua · "

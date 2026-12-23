@@ -14,6 +14,9 @@ Parigi (priorità massima), poi Italia. Lingua: italiano.
 - La mail si chiama **Paris Calling** (nome in un solo punto: `mail.NOME`; grafica in `mail.py`). Il repo non si rinomina.
 - Ogni giorno solo annunci mai inviati (chiesto da Fra il 23/12): `seen["proposte"]` tiene link e azienda+titolo, salvati solo
   se la mail è partita. `dati/in_attesa.json`: annunci trovati a mano da proporre una volta, svuotato dopo l'invio.
+- Aziende promettenti (chiesto da Fra il 23/12): entrano da sole nella mail dalla mappa di Parigi (`mappa/README.md`,
+  `promettenti.py`, `dati/promettenti.json` generato, mai a mano). Per toglierne una: `dati/promettenti_tolte.txt`.
+  Date degli annunci: `date_annunci.py`, solo dal portale o da datePosted, mai la data di lettura.
 - Nella lista (`dati/aziende.json`): mai aggiungere aziende esterne.
   Una fonte va tenuta solo se è davvero dell'azienda (nome verificato o link dal sito ufficiale).
 - Repository separato da BIG4-Jobs-Newsletter (non toccare quello).

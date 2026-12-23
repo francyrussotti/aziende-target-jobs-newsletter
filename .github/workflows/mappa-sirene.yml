@@ -1,0 +1,44 @@
+name: 🗺️ Mappa aziende di Parigi (SIRENE)
+
+# Conta le aziende attive a Parigi e in Île-de-France dal registro pubblico francese
+# (mappa/universo_sirene.py). Risultato sul ramo dati-sirene, senza storico.
+# Nessun secret, nessuna email, non tocca main.
+on:
+  schedule:
+    - cron: "11 2 4 * *"        # INSEE pubblica il file nei primi giorni del mese
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mappa-sirene
+  cancel-in-progress: false
+
+jobs:
+  universo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install "duckdb>=1.1,<2"
+      - name: Scarica i file mensili INSEE (circa 3 GB)
+        run: |
+          df -h "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/etab.parquet" https://www.data.gouv.fr/api/1/datasets/r/a29c1297-1f92-4e2a-8f6b-8c902ce96c5f
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/ul.parquet" https://www.data.gouv.fr/api/1/datasets/r/350182c9-148a-46e0-8389-76c2ec1374a3
+          ls -l "$RUNNER_TEMP"
+      - run: python -u mappa/universo_sirene.py "$RUNNER_TEMP/etab.parquet" "$RUNNER_TEMP/ul.parquet" "$RUNNER_TEMP/out"
+      - name: Pubblica sul ramo dati-sirene
+        run: |
+          set -e
+          cd "$RUNNER_TEMP/out"
+          git init -q -b dati-sirene
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add .
+          git commit -q -m "dati SIRENE $(date -u +%F)"
+          git push --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" dati-sirene

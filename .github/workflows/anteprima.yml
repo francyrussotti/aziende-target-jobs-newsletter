@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["claude/**"]
-    paths: ["giornaliera.py", "mail.py", "dati/in_attesa.json", "raccolta_parigi.py", ".github/workflows/anteprima.yml"]
+    paths: ["giornaliera.py", "mail.py", "dati/in_attesa.json", "promettenti.py", "date_annunci.py", "dati/promettenti.json", "raccolta_parigi.py", ".github/workflows/anteprima.yml"]
 
 permissions:
   contents: read

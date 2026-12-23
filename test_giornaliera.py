@@ -207,7 +207,7 @@ class TestEmail(unittest.TestCase):
 class TestRun(unittest.TestCase):
     """Una mail al giorno; storico salvato solo se la mail è partita."""
 
-    def lancia(self, seen, invio="ok", argv=(), parigi=None):
+    def lancia(self, seen, invio="ok", argv=(), parigi=None, mappa=None):
         parigi = parigi or {"offerte": [{"titolo": "Partnerships Manager", "azienda": "Acme", "location": "Paris",
                                          "url": "https://x.it/1", "testo": LUNGO}], "conteggi": {}, "errori": {}}
         with tempfile.TemporaryDirectory() as d:
@@ -217,6 +217,8 @@ class TestRun(unittest.TestCase):
             filtro = g.carica_filtro()
             with mock.patch.object(nl, "SEEN_FILE", f), mock.patch.object(nl, "raccogli", return_value=[]), \
                  mock.patch.object(g, "leggi_parigi", return_value=parigi), \
+                 mock.patch.object(g.promettenti, "leggi", return_value=(mappa or [], [], 0)), \
+                 mock.patch.object(g.date_annunci, "dalla_pagina", return_value=("", "")), \
                  mock.patch.object(g, "carica_filtro", return_value=filtro), \
                  mock.patch.object(g, "ANTEPRIMA_FILE", os.path.join(d, "a.html")), \
                  mock.patch.object(g, "IN_ATTESA_FILE", os.path.join(d, "attesa.json")), \
@@ -243,11 +245,18 @@ class TestRun(unittest.TestCase):
         with mock.patch.object(linkedin, "leggi", return_value=([o], "")), \
              mock.patch.object(g, "in_attesa", return_value=[attesa]), \
              mock.patch.object(mail, "genera_html", wraps=mail.genera_html) as html:
-            fallito = self.lancia({"ids": {}}, invio="rete")[2]
-            seen = self.lancia(fallito)[2]
+            mappa = [{**o, "azienda": "Delta", "url": "https://jobs.lever.co/delta/4", "azienda_id": "AZ-000001"}]
+            fallito = self.lancia({"ids": {}}, invio="rete", mappa=mappa)[2]
+            seen = self.lancia(fallito, mappa=mappa)[2]
             with mock.patch.object(g, "adesso", return_value=domani):
-                self.assertEqual(self.lancia(seen)[:2], (0, 1))
-        self.assertEqual([len(c.args[0]) for c in html.call_args_list], [3, 3, 0])
+                self.assertEqual(self.lancia(seen, mappa=mappa)[:2], (0, 1))
+        self.assertEqual([len(c.args[0]) for c in html.call_args_list], [4, 4, 0])
+
+    def test_mappa_rotta_o_azienda_tolta(self):
+        with mock.patch.object(mail, "genera_html", wraps=mail.genera_html) as html:
+            with mock.patch.object(g.promettenti, "tolte", return_value={"acme"}):
+                self.assertEqual(self.lancia({"ids": {}})[:2], (0, 1))
+        self.assertEqual(len(html.call_args.args[0]), 0)
 
     def test_mail_piena_rinvia_senza_perdere(self):
         tante = [{"titolo": f"Partnerships Manager {i}", "azienda": f"Acme{i}", "location": "Paris",
@@ -291,6 +300,46 @@ class TestRun(unittest.TestCase):
     def test_rete_caduta(self):
         codice, invii, _ = self.lancia({"ids": {}}, parigi={"offerte": [], "conteggi": {}, "errori": {"x": "y"}})
         self.assertEqual((codice, invii), (1, 0))
+
+
+class TestDate(unittest.TestCase):
+    def completa(self, pagina, **o):
+        o = {"url": "https://x.it/1", "data": "", **o}
+        with mock.patch.object(g.date_annunci.tf, "_get", return_value=mock.Mock(text=pagina)):
+            g.date_annunci.completa([o], "2026-12-23")
+        return o["data"], o["data_tipo"]
+
+    def test_vecchio(self):
+        o = {"url": "", "data": "2026-09-01", "dubbi": ["x", "pubblicata il 2026-08-01: annuncio vecchio?"]}
+        g.date_annunci.completa([o], "2026-12-23")
+        self.assertEqual(o["dubbi"], ["x", "pubblicata il 2026-09-01: annuncio vecchio?"])
+
+    def test_date(self):
+        ld = '<script type="application/ld+json">{"@type":"JobPosting","datePosted":"%s"}</script>'
+        self.assertEqual(self.completa(ld % "2026-12-01T10:00:00Z"), ("2026-12-01", "pubblicazione"))
+        self.assertEqual(self.completa('<meta itemprop="datePosted" content="2026-11-30">'), ("2026-11-30", "pubblicazione"))
+        self.assertEqual(self.completa(ld % "2026-12-23"), ("2026-12-23", "aggiornamento"))    # rinnovata a ogni visita?
+        self.assertEqual(self.completa(ld % "2027-01-01"), ("", ""))
+        self.assertEqual(self.completa("niente"), ("", ""))
+        self.assertEqual(self.completa("", data="2026-12-20"), ("2026-12-20", "pubblicazione"))
+        self.assertEqual(self.completa("niente", data="2026-12-20", data_tipo="aggiornamento"), ("2026-12-20", "aggiornamento"))
+
+
+class TestPromettenti(unittest.TestCase):
+    def test_lettura(self):
+        from mappa import leggi_bacheche as lb
+        o = lambda sede, url: {"titolo": "Consultant", "location": sede, "paese": "FR", "url": url, "data": ""}
+        elenco = [{"id": "AZ-000001", "nome": "Delta", "bacheche": [{"ats": "lever", "slug": "delta"}]},
+                  {"id": "AZ-000002", "nome": "Rotta", "bacheche": [{"ats": "ashby", "slug": "rotta"}]}]
+
+        def aperti(ats, slug):
+            if slug == "rotta":
+                raise lb.tf.FonteErrore("HTTP 500")
+            return [o("Massy, France", "u1"), o("Lyon, France", "u2")]
+        with mock.patch.object(g.promettenti, "elenco", return_value=elenco), mock.patch.object(lb, "annunci_aperti", aperti):
+            offerte, mancate, lette = g.promettenti.leggi()
+        self.assertEqual([(x["azienda"], x["url"], x["location"]) for x in offerte], [("Delta", "u1", "Massy, France, Paris")])
+        self.assertEqual((mancate, lette), (["Rotta"], 1))
 
 
 class TestLinkedin(unittest.TestCase):

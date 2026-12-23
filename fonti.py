@@ -147,8 +147,9 @@ def lever(slug, eu=False, **_):
 
 def greenhouse(slug, **_):
     dati = _json(f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs", params={"content": "true"})
-    return [_offerta(j.get("title"), j.get("absolute_url"), (j.get("location") or {}).get("name"),
-                     data=_iso(j.get("first_published") or j.get("updated_at")), testo=j.get("content"))
+    return [{**_offerta(j.get("title"), j.get("absolute_url"), (j.get("location") or {}).get("name"),
+                        data=_iso(j.get("first_published") or j.get("updated_at")), testo=j.get("content")),
+             "data_tipo": "pubblicazione" if j.get("first_published") else "aggiornamento"}
             for j in dati.get("jobs", [])]
 
 

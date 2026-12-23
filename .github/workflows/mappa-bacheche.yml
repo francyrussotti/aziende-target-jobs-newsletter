@@ -1,0 +1,107 @@
+name: 🗺️ Mappa annunci di Parigi (bacheche pubbliche)
+
+# Ogni settimana legge le bacheche di mappa/bacheche.csv, un portale per job, tiene gli
+# annunci a Parigi/IDF, applica il filtro della mail (ramo dati-bacheche) e aggiorna
+# dati/promettenti.json, da cui la mail giornaliera prende le aziende.
+# Nessun secret, nessuna email, non tocca lo storico della mail.
+on:
+  schedule:
+    - cron: "17 1 * * 0"        # domenica: le nuove aziende promettenti entrano nella mail da lunedì
+  workflow_dispatch:
+    inputs:
+      portali:
+        description: "Portali da leggere, separati da spazio (vuoto = tutti)"
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mappa-bacheche
+  cancel-in-progress: false
+
+jobs:
+  portali:
+    runs-on: ubuntu-latest
+    outputs:
+      elenco: ${{ steps.e.outputs.elenco }}
+    steps:
+      - id: e
+        env:
+          SCELTI: ${{ inputs.portali || 'greenhouse lever ashby workable smartrecruiters recruitee personio teamtailor breezy pinpoint rippling bamboohr' }}
+        run: echo "elenco=$(jq -cn --arg s "$SCELTI" '$s | split(" ") | map(select(. != ""))')" >> "$GITHUB_OUTPUT"
+
+  leggi:
+    needs: portali
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    strategy:
+      fail-fast: false
+      matrix:
+        portale: ${{ fromJSON(needs.portali.outputs.elenco) }}
+    steps:
+      - uses: actions/checkout@v4
+      # Ultima lettura: serve a cominciare dalle bacheche mai lette
+      - uses: actions/checkout@v4
+        with: {ref: dati-bacheche, path: precedente, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests beautifulsoup4 lxml PyYAML
+      - run: python -m unittest mappa.test_mappa
+      - run: python -u mappa/leggi_bacheche.py leggi ${{ matrix.portale }} "$RUNNER_TEMP/${{ matrix.portale }}.json.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: letture-${{ matrix.portale }}
+          path: ${{ runner.temp }}/${{ matrix.portale }}.json.gz
+          retention-days: 7
+
+  filtra:
+    needs: leggi
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {repository: francyrussotti/jobs-aggregator, path: jobs-aggregator, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: dati-bacheche, path: precedente, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: dati-sirene, path: dati-sirene, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: dati-startup, path: dati-startup, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests beautifulsoup4 lxml PyYAML xlsxwriter
+      - uses: actions/download-artifact@v4
+        with: {pattern: letture-*, path: letture}
+      - run: python -u mappa/leggi_bacheche.py filtra letture "$RUNNER_TEMP/out"
+      - name: Aziende promettenti e ID
+        run: python -u mappa/crea_excel.py dati-sirene "$RUNNER_TEMP/out" dati-startup "$RUNNER_TEMP/mappa.xlsx"
+      - uses: actions/upload-artifact@v4
+        with: {name: mappa-excel, path: "${{ runner.temp }}/mappa.xlsx", retention-days: 30}
+      - name: Pubblica sul ramo dati-bacheche
+        run: |
+          set -e
+          cd "$RUNNER_TEMP/out"
+          git init -q -b dati-bacheche
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add .
+          git commit -q -m "annunci a Parigi $(date -u +%F)"
+          git push --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" dati-bacheche
+      - name: Aggiorna l'elenco delle promettenti
+        run: |
+          set -e
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add dati/promettenti.json mappa/id_aziende.csv.gz
+          if git diff --staged --quiet; then echo "Nessuna modifica"; exit 0; fi
+          git commit -m "mappa di Parigi: aggiorna aziende promettenti"
+          for tentativo in 1 2 3; do
+            if git push; then exit 0; fi
+            git pull --rebase --autostash
+          done
+          exit 1
