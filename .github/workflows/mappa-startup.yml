@@ -1,0 +1,39 @@
+name: 🗺️ Mappa di Parigi - elenchi di startup
+
+# Nomi di startup da elenchi pubblici (mappa/elenchi_startup.py), sul ramo dati-startup.
+# Nessun secret, nessuna email, non tocca main.
+on:
+  schedule:
+    - cron: "41 2 5 * *"
+  push:
+    branches: [claude/promettenti]
+    paths: [mappa/elenchi_startup.py, .github/workflows/mappa-startup.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  elenchi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {repository: francyrussotti/francyrussotti-paris, path: francyrussotti-paris, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r francyrussotti-paris/requirements.txt && playwright install --with-deps chromium
+      - run: mkdir "$RUNNER_TEMP/out" && python -u mappa/elenchi_startup.py francyrussotti-paris "$RUNNER_TEMP/out/startup.csv"
+      - name: Pubblica sul ramo dati-startup
+        run: |
+          set -e
+          [ "$(wc -l < "$RUNNER_TEMP/out/startup.csv")" -gt 100 ] || { echo "Troppo pochi nomi: non pubblicati"; exit 1; }
+          cd "$RUNNER_TEMP/out"
+          git init -q -b dati-startup
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add .
+          git commit -q -m "elenchi di startup $(date -u +%F)"
+          git push --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" dati-startup
