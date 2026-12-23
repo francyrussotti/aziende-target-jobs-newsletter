@@ -4,9 +4,8 @@ name: 🗺️ Mappa aziende di Parigi (SIRENE)
 # (mappa/universo_sirene.py). Risultato sul ramo dati-sirene, senza storico.
 # Nessun secret, nessuna email, non tocca main.
 on:
-  push:
-    branches: [claude/mappa-parigi]
-    paths: [mappa/universo_sirene.py, .github/workflows/mappa-sirene.yml]
+  schedule:
+    - cron: "11 2 4 * *"        # INSEE pubblica il file nei primi giorni del mese
   workflow_dispatch:
 
 permissions:

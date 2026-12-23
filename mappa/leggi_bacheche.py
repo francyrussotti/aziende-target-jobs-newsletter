@@ -269,6 +269,11 @@ def filtra(cartella, uscita, precedente="precedente"):
         if b["esito"] in ("non letta", "errore") and prima.get(k, {}).get("esito") == "ok":
             bacheche[n] = prima[k]
             riprese.add(k)
+    lette_ora = {(b["ats"], b["slug"].lower()) for b in bacheche}
+    for k, b in prima.items():                      # portali non scelti in questo giro
+        if k not in lette_ora:
+            bacheche.append(b)
+            riprese.add(k)
     vecchi = [r for r in leggi_csv(Path(precedente) / "annunci.csv.gz") if (r["ats"], r["slug"].lower()) in riprese]
     # Prima di scegli/approfondisci, che tolgono il testo dagli annunci
     for a in annunci:
@@ -282,6 +287,8 @@ def filtra(cartella, uscita, precedente="precedente"):
                                          "ambiti", "dubbi", "anni", "lingua", "letto")},
                  "fit": g.testo_fit(o), "debole": g.testo_debole(o), "lingua_txt": g.testo_lingua(o), "ordine": n}
                 for n, o in enumerate(sorted(tenute, key=lambda o: (o["sezione"] != "parigi", g.ordine(o))), 1)]
+    f = Path(precedente) / "annunci_adatti.json"
+    dettagli += [o for o in (json.loads(f.read_text()) if f.exists() else []) if (o["ats"], o["slug"].lower()) in riprese]
     with open(out / "annunci_adatti.json", "w", encoding="utf-8") as f:
         json.dump(dettagli, f, ensure_ascii=False, indent=1)
     with gzip.open(out / "annunci.csv.gz", "wt", encoding="utf-8", newline="") as f:
@@ -299,7 +306,7 @@ def filtra(cartella, uscita, precedente="precedente"):
         w.writeheader()
         w.writerows(bacheche)
     print("passano:", Counter(o["sezione"] for o in tenute), "· esclusi per lingua:", len(escluse))
-    for o in dettagli:
+    for o in dettagli[:400]:
         print(f"  [{o['sezione']}] {o['azienda']} | {o['titolo']} | {o['sede'][:50]} | {o['data']} | {o['url']}")
 
 
