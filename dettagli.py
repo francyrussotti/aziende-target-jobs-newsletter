@@ -15,19 +15,20 @@ TITOLETTI = [
               r"why (?:join|us|work)\b.*|join us|our (?:culture|values)|next steps|what are the next steps|nice to have|"
               r"cherry on the cake|what success looks like.*|what makes us different|compensation|equal opportunit.*|"
               r"avantages|ce que nous offrons|processus.*|cosa offriamo"),
-    ("compiti", r"(?:main |key |your |core |role )*(?:responsibilit\w+|duties|missions?|tasks)(?: .*)?|what you(?:'ll| will)(?: \w+)?(?: \w+){0,3}|"
+    ("requisiti", r"(?:job |role |your )*requirements?(?: .*)?|(?:your |the |desired )*profile|about you|who you are|"
+                  r"what we(?:'re| are) looking for|who we(?:'re| are) looking for|you(?:'ll| will)? (?:bring|have)|what you(?:'ll| will)? (?:bring|need|have)|"
+                  r"(?:experience|skills|qualifications?)(?: (?:and|&) \w+)?|must[- ]haves?|requisiti|(?:votre |ton )?profil.*"),
+    ("compiti", r"(?:main |key |your |core |role )*(?:responsibilit\w+|duties|missions?|tasks)(?: .*)?|what you(?:'ll| will) (?:do|be (?:doing|working on|responsible for)|work on|own|achieve)(?: \w+){0,3}|"
                 r"your role|your day.*|day[- ]to[- ]day.*|meeting your future job|what you do|your impact|"
                 r"vos missions|tes missions|missions? principales?|responsabilit\w+|attivit\w+"),
-    ("requisiti", r"(?:job |role |your )*requirements?(?: .*)?|(?:your |the |desired )*profile|about you|who you are|"
-                  r"what we(?:'re| are) looking for|who we(?:'re| are) looking for|you(?:'ll| will)? (?:bring|have)|what you(?:'ll)? bring|"
-                  r"(?:experience|skills|qualifications?)(?: (?:and|&) \w+)?|must[- ]haves?|requisiti|(?:votre |ton )?profil.*"),
     ("ruolo", r"(?:about )?the (?:role|job|position|opportunity)|job description|(?:position|role|job) overview|about this role|il ruolo|le poste"),
     ("azienda", r"about (?:us|the company)|who we are|(?:about|welcome to) [\w .&'-]{2,30}|chi siamo|qui sommes[- ]nous"),
 ]
 TITOLETTI = [(n, re.compile(rf"(?i)(?:{r})\s*[:?!….]*$")) for n, r in TITOLETTI]
-RE_BORDI = re.compile(r"^[^\w€$£«\"“(]+|\s+$")
-RE_PARI = re.compile(r"(?i)equal opportunit|regardless of|cookie|privacy|discriminat|\bapply\b|submit your|looking for|hiring|"
-                     r"position remains|we offer|you can find|read more|click")
+RE_BORDI = re.compile(r"^(?:\W*\d{1,2}[.)] +)?[^\w€$£«\"“(]+|\s+$")
+RE_PARI = re.compile(r"(?i)equal opportunit|regardless of|cookie|privacy|discriminat|\bapply\b|submit your|looking for|hiring|recruitment|"
+                     r"https?:|reporting to|during onboarding|agentic certification|personal data|your data|data retention|perfect match|her background|his background|"
+                     r"work from anywhere|position remains|we offer|you can find|read more|click")
 
 
 def _righe(testo):
@@ -72,7 +73,8 @@ def accorcia(frase, massimo=MAX_FRASE):
 
 
 def _utili(righe):
-    return [r for r in righe if len(r) >= 35 and not RE_PARI.search(r)]
+    return [r for r in righe if len(r) >= 35 and not RE_PARI.search(r) and not r.isupper() and not r.endswith(":")
+            and not re.search(r"(?i)\byears? of\b|\bbackground in\b|^you have\b", r)]
 
 
 def compiti(testo, quanti=2):
@@ -80,7 +82,7 @@ def compiti(testo, quanti=2):
     righe = next((r for n, r in sez if n == "compiti" and _utili(r)), None)
     if righe is None:
         # Senza elenco: le frasi della descrizione del ruolo che dicono che cosa si fa
-        prosa = next((r for n, r in sez if n == "ruolo" and _utili(r)), [])
+        prosa = next((r for n, r in sez if n == "ruolo" and r), [])
         frasi = [f.strip() for f in lingue._frasi("\n".join(prosa))]
         # "In close contact with clients, you conduct interviews" → "You conduct interviews"
         frasi = [re.sub(r"(?i)^(?:in|as|working|under|together)\b.*?, (?=you\b)", "", f) for f in frasi]
@@ -117,6 +119,7 @@ def requisiti(testo, quanti=2):
     for n, righe in sezioni(testo):
         if n == "requisiti":
             trovati += [r for r in righe if len(r) >= 25 and RE_CONCRETO.search(r) and not RE_LINGUA.search(r)
+                        and not RE_PARI.search(r)
                         and not re.search(r"(?i)\b(?:is|are|would be) (?:a |an |also )?(?:strong )?(?:plus|bonus|advantage|asset|desirable)|equal opportunit", r)]
     if not trovati:
         frasi = [f.strip() for _, righe in sezioni(testo) for f in lingue._frasi("\n".join(righe))]
@@ -154,7 +157,8 @@ def persone(testo):
     if not m:
         return ""
     numero = int(re.sub(r"\D", "", m[2]))
-    if numero < 10:
+    # "securing 2 million employees": sono dei clienti, non dell'azienda
+    if not 10 <= numero <= 500_000 or re.search(r"(?i)\b(?:protect|secur|train|serv|help|support|customers?|clients?|users?)\w*\b[^.\n]*$", testo[max(0, m.start() - 60):m.start()]):
         return ""
     prima = "oltre " if m[3] or (m[1] or "").lower() in ("over", "more than") else "circa " if m[1] else ""
     return f"{prima}{numero:,} persone".replace(",", ".")

@@ -562,6 +562,9 @@ def descrizione(o: dict) -> str:
     pagina dell'annuncio. "" se non leggibile (l'offerta allora resta)."""
     if o.get("testo") is not None:
         return o["testo"]
+    sr = re.match(r"https://jobs\.smartrecruiters\.com/([^/]+)/(\d+)", o.get("url", ""))
+    if sr and not o.get("dettaglio"):           # la pagina ha poco testo: meglio l'API pubblica
+        o["dettaglio"] = f"https://api.smartrecruiters.com/v1/companies/{sr[1]}/postings/{sr[2]}"
     try:
         if "/wday/cxs/" in o.get("dettaglio", ""):
             info = (_json(o["dettaglio"], rapida=True) or {}).get("jobPostingInfo") or {}

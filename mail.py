@@ -278,13 +278,13 @@ def _annuncio(o):
         if not voci:
             return ""
         punti = "".join(f'<tr><td class="testo" valign="top" style="{riga}color:#1c2430;padding-right:8px;">•</td>'
-                        f'<td class="testo" style="{riga}color:#1c2430;padding-bottom:4px;">{esc(v)}</td></tr>' for v in voci)
+                        f'<td class="testo" style="{riga}color:#1c2430;padding-bottom:4px;">{esc(v[:1].upper() + v[1:])}</td></tr>' for v in voci)
         return (f'<div class="testo" style="{riga}color:#1c2430;font-weight:600;padding-top:10px;">{nome}</div>'
                 f'<table role="presentation" cellpadding="0" cellspacing="0">{punti}</table>')
 
     chi = ". ".join(x for x in ("Startup" if o.get("startup") else "",
                                 (d.get("persone") or "")[:1].upper() + (d.get("persone") or "")[1:]) if x)
-    intro = " ".join(x for x in (d.get("azienda") or "", chi + "." if chi else "") if x)
+    intro = " ".join(x for x in (chi + "." if chi else "", d.get("azienda") or "") if x)
     if not d.get("compiti"):
         intro = " ".join(x for x in (intro, cosa(o)) if x)
     if not d:
