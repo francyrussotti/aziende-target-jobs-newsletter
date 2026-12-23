@@ -18,6 +18,8 @@ Secret del repository (Settings → Secrets and variables → Actions):
 - `GMAIL_MITTENTE`: indirizzo Gmail che invia
 - `GMAIL_PASSWORD`: App Password di Gmail
 - `EMAIL_DESTINATARIO`: uno o più indirizzi (separati da virgola), in CCN
+- `APIFY_TOKEN` (facoltativo): chiave Apify per leggere gli annunci LinkedIn delle ultime 24 ore,
+  al massimo 15 al giorno e 0,04 $ a lettura (`linkedin.py`). Senza, la fonte è saltata
 
 ## Primo avvio
 

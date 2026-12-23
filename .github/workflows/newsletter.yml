@@ -71,6 +71,7 @@ jobs:
           GMAIL_MITTENTE: ${{ secrets.GMAIL_MITTENTE }}
           GMAIL_PASSWORD: ${{ secrets.GMAIL_PASSWORD }}
           EMAIL_DESTINATARIO: ${{ secrets.EMAIL_DESTINATARIO }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}   # facoltativo: senza, LinkedIn è saltato
           NEWSLETTER_FORZA: ${{ inputs.forza }}
         run: python -u giornaliera.py
       - name: Commit storico e fonti

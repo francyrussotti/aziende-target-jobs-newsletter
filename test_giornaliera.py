@@ -11,6 +11,7 @@ import unittest
 from unittest import mock
 
 import giornaliera as g
+import linkedin
 import newsletter as nl
 import raccolta_parigi as rp
 
@@ -195,9 +196,55 @@ class TestRun(unittest.TestCase):
         self.assertEqual((codice, invii), (0, 0))
         self.assertNotIn("ultimo_invio", seen)
 
+    def test_linkedin_rotto_la_mail_parte(self):
+        with mock.patch.object(linkedin, "leggi", return_value=([], "credito Apify finito")):
+            codice, invii, _ = self.lancia({"ids": {}})
+        self.assertEqual((codice, invii), (0, 1))
+
+    def test_linkedin_doppione_vince_il_sito(self):
+        o = {"titolo": "Partnerships Manager", "azienda": "Acme", "location": "Paris",
+             "url": "https://linkedin.com/1", "testo": LUNGO}
+        with mock.patch.object(linkedin, "leggi", return_value=([o], "")):
+            self.assertEqual(self.lancia({"ids": {}})[:2], (0, 1))
+        r = g.scegli(g.candidate_parigi({"offerte": [{**o, "url": "https://x.it/1"}, o]}), g.carica_filtro(), {}, OGGI)
+        self.assertEqual([x["url"] for x in r], ["https://x.it/1"])
+
     def test_rete_caduta(self):
         codice, invii, _ = self.lancia({"ids": {}}, parigi={"offerte": [], "conteggi": {}, "errori": {"x": "y"}})
         self.assertEqual((codice, invii), (1, 0))
+
+
+class TestLinkedin(unittest.TestCase):
+    ANNUNCIO = {"title": "Partnerships Manager", "companyName": "Acme", "location": "Paris, Île-de-France, France",
+                "link": "https://fr.linkedin.com/jobs/view/123?trk=x", "postedAt": "2026-12-23",
+                "descriptionText": "Testo", "jobPosterName": "Nome Privato", "jobPosterProfileUrl": "https://x"}
+
+    def leggi(self, status=200, dati=None, errore=None):
+        r = mock.Mock(status_code=status, ok=status < 400, json=lambda: dati)
+        with mock.patch.object(linkedin.requests, "post", return_value=r, side_effect=errore) as post:
+            return linkedin.leggi("chiave-finta"), post
+
+    def test_senza_token_saltato(self):
+        with mock.patch.object(linkedin.requests, "post") as post:
+            self.assertEqual(linkedin.leggi(""), (None, ""))
+        post.assert_not_called()
+
+    def test_tetti_e_niente_dati_personali(self):
+        (offerte, errore), post = self.leggi(201, [self.ANNUNCIO] * 40)
+        self.assertEqual((len(offerte), errore), (15, ""))
+        self.assertNotIn("Nome Privato", json.dumps(offerte))
+        self.assertEqual(offerte[0]["url"], "https://fr.linkedin.com/jobs/view/123")
+        k = post.call_args.kwargs
+        self.assertEqual((k["params"]["maxItems"], k["params"]["maxTotalChargeUsd"]), (15, 0.04))
+        self.assertLessEqual(k["json"]["limitPerSource"] * len(k["json"]["urls"]), 15)
+        self.assertNotIn("chiave-finta", post.call_args.args[0] + str(k["params"]))
+
+    def test_errori_dichiarati(self):
+        self.assertEqual(self.leggi(402)[0], ([], "credito Apify finito"))
+        self.assertEqual(self.leggi(401)[0], ([], "chiave Apify non valida"))
+        self.assertIn("Timeout", self.leggi(errore=linkedin.requests.Timeout())[0][1])
+        self.assertIn("non riconosciuta", self.leggi(200, [{"altro": 1}])[0][1])
+        self.assertIn("credito Apify finito", g.genera_html([], {**STAT, "linkedin": "credito Apify finito"}))
 
 
 class TestRaccoltaParigi(unittest.TestCase):

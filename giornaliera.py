@@ -1,9 +1,10 @@
 # ============================================================
 #  🎯 MAIL GIORNALIERA: offerte nuove per lavorare a Parigi
 #
-#  Due bacini di annunci:
+#  Tre bacini di annunci:
 #   1. le aziende della lista "Aziende Target Europa" (newsletter.py, fonti.py)
 #   2. le altre aziende di Parigi (raccolta_parigi.py, codice di Paris Jobs)
+#   3. LinkedIn, ultime 24 ore, se c'è il secret APIFY_TOKEN (linkedin.py)
 #  Un solo filtro: quello di jobs-aggregator (config.yaml), per non averne due copie.
 #
 #  python giornaliera.py              → invia la mail del giorno
@@ -26,6 +27,7 @@ from zoneinfo import ZoneInfo
 
 import fonti as tf
 import lingue
+import linkedin
 import newsletter as nl
 
 FILTRO_DIR = os.environ.get("FILTRO_DIR", "jobs-aggregator")
@@ -144,7 +146,7 @@ def leggi_parigi(cartella=None):
         try:
             subprocess.run([sys.executable, "-u", os.path.abspath("raccolta_parigi.py"),
                             cartella or PARIGI_DIR, uscita], check=True, timeout=TIMEOUT_PARIGI,
-                           env={k: v for k, v in os.environ.items() if not k.startswith(("GMAIL_", "EMAIL_"))})
+                           env={k: v for k, v in os.environ.items() if not k.startswith(("GMAIL_", "EMAIL_", "APIFY_"))})
             with open(uscita, encoding="utf-8") as f:
                 return json.load(f)
         except (subprocess.SubprocessError, OSError, ValueError) as e:
@@ -413,6 +415,8 @@ def genera_html(offerte, stat):
     if stat["problemi"]:
         nomi = stat["problemi"]
         note.append(f"Fonti non lette oggi: {len(nomi)} ({', '.join(nomi[:12])}{'…' if len(nomi) > 12 else ''}).")
+    if stat.get("linkedin"):
+        note.append(f"LinkedIn non letto oggi: {stat['linkedin']}.")
     note.append("Welcome to the Jungle blocca la lettura automatica: non è coperta.")
     note.append("«Perché sì» e «Punto debole» sono dedotti da titolo e testo con regole automatiche.")
     return f"""<!DOCTYPE html>
@@ -430,7 +434,7 @@ def genera_html(offerte, stat):
       <tr><td style="padding:36px 32px 0;"><div style="border-top:1px solid {linea};padding-top:14px;{sans}
           font-size:11px;line-height:1.6;color:{chiaro};">
         {stat['letti']} annunci letti: {stat['letti_lista']} dalle aziende della lista, {stat['letti_parigi']}
-        da altre aziende a Parigi.<br>{'<br>'.join(esc(n) for n in note)}</div></td></tr>
+        da altre aziende a Parigi{f", {stat['letti_linkedin']} da LinkedIn" if stat.get('letti_linkedin') else ""}.<br>{'<br>'.join(esc(n) for n in note)}</div></td></tr>
     </table>
   </td></tr>
 </table></body></html>"""
@@ -463,12 +467,15 @@ def main():
     risultati = nl.raccogli(aziende, nl.carica_fonti(aziende))
     parigi = leggi_parigi()
     lista, altre = candidate_target(aziende, risultati), candidate_parigi(parigi)
+    # In fondo: a parità di annuncio vince il link dell'azienda, non quello di LinkedIn
+    da_linkedin, errore_linkedin = linkedin.leggi()
+    social = candidate_parigi({"offerte": da_linkedin or []})
     for aid, f, offerte, err in risultati:
         print(f"   {aziende[aid]['n'][:40]:40s} {tf.chiave_fonte(f)[:45]:45s} "
               + (f"❌ {err}" if err else f"{len(offerte)} offerte"))
 
     viste = dict(seen.get("proposte") or {})
-    nuove, escluse = approfondisci(scegli(lista + altre, filtro, viste, oggi))
+    nuove, escluse = approfondisci(scegli(lista + altre + social, filtro, viste, oggi))
     for o, motivo in escluse:
         print(f"   ✂️  {o['azienda'][:30]} · {o['titolo'][:60]} → {motivo}")
     for o in nuove:
@@ -479,12 +486,14 @@ def main():
 
     errori = [aziende[r[0]]["n"] for r in risultati if r[3]]
     lette_lista = sum(len(r[2] or []) for r in risultati)
-    stat = {"letti": lette_lista + len(altre), "letti_lista": lette_lista, "letti_parigi": len(altre),
+    stat = {"letti": lette_lista + len(altre) + len(social), "letti_linkedin": len(social),
+            "linkedin": errore_linkedin, "letti_lista": lette_lista, "letti_parigi": len(altre),
             "escluse": len(escluse), "problemi": list(dict.fromkeys(list(parigi["errori"]) + errori))}
     # Rete caduta: "nessuna offerta nuova" sarebbe falso, quindi la run fallisce senza inviare
     rete_ko = len(errori) > len(risultati) / 2 or not altre
     print(f"\n📊 {stat['letti']} annunci · {len(nuove)} nuovi · {len(escluse)} esclusi per lingua · "
-          f"{len(stat['problemi'])} fonti non lette · Parigi: {parigi['conteggi']} {parigi['errori']}")
+          f"{len(stat['problemi'])} fonti non lette · Parigi: {parigi['conteggi']} {parigi['errori']} · "
+          f"LinkedIn: {'saltato, manca APIFY_TOKEN' if da_linkedin is None else errore_linkedin or len(social)}")
 
     html = genera_html(nuove, stat)
     if anteprima:
