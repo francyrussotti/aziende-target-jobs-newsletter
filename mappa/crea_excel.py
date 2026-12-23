@@ -551,7 +551,9 @@ def scrivi(d, uscita):
     w.merge_range(1, 0, 1, 8, "Lingua ed esito calcolati in automatico da titolo e testo. «n/d» = testo non presente nell'elenco pubblico, quindi lingua non controllata.", sub)
     nomi_l = {"en": "inglese", "fr": "francese", "it": "italiano", "de": "tedesco", "es": "spagnolo", "nl": "olandese", "pt": "portoghese"}
     oo = [[o["id_az"], c["nome"], o["titolo"], o["sede"], o["data"], nomi_l.get(o["lingua_testo"], "n/d"),
-           "sì" if o["francese_richiesto"] == "1" else "", o["esito"], o["url"]] for c in con for o in c["annunci"]]
+           "sì" if o["francese_richiesto"] == "1" else "",
+           o["esito"] if not o["esito"].startswith("passa") or fonte_mail.valido(o["titolo"], o["data"]) else "escluso: volontariato, occasionale o oltre un anno",
+           o["url"]] for c in con for o in c["annunci"]]
     rango = lambda x: (not x[7].startswith("passa: parigi"), not x[7].startswith("passa"), x[5] not in ("inglese", "italiano"), x[1].lower(), x[2])
     oo.sort(key=rango)
     tabella(w, 3, [("ID azienda", 11, txt), ("Azienda", 28, txt), ("Ruolo", 60, txt), ("Sede", 40, txt), ("Pubblicato", 11, txt), ("Lingua del testo", 11, txt, 1),
