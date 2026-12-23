@@ -1,0 +1,2 @@
+# Aziende da non mostrare più nella mail: una per riga, nome o ID (AZ-000000).
+# Il testo dopo il cancelletto è un commento.
