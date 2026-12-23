@@ -4,8 +4,8 @@ Legge i due file "stock" mensili in formato parquet pubblicati su data.gouv.fr
 (licenza aperta) e scrive:
   cubo.csv     conteggi di aziende per zona, forma, settore (NAF), dimensione, età
   totali.json  stabilimenti e aziende attive, controlli di qualità, data dei dati
-  aziende.csv.gz  elenco delle persone giuridiche con almeno 10 dipendenti, oppure
-                  nate da meno di 3 anni con dimensione ignota (startup)
+  aziende.csv.gz  elenco delle persone giuridiche con almeno un dipendente (società civili:
+                  almeno 10), oppure nate da meno di 3 anni con dimensione ignota (startup)
 
 Le ditte individuali e le aziende a diffusione parziale compaiono solo nei conteggi:
 nell'elenco non entra nessun dato di persone fisiche.
@@ -122,7 +122,7 @@ def main(file_etab, file_ul, cartella):
                sede_idf, n_etab, comune, categoria, creata
         FROM att
         WHERE forma <> 'ditta individuale' AND diffusione = 'O' AND nome IS NOT NULL
-          AND (dim >= 3 OR (dim = 0 AND giovane AND forma = 'società'))
+          AND (dim >= 3 OR (forma <> 'società civile' AND dim >= 1) OR (dim = 0 AND giovane AND forma = 'società'))
         ORDER BY siren
     ) TO '{out}/aziende.csv.gz' (HEADER, COMPRESSION gzip)""")
     for f in sorted(out.iterdir()):
