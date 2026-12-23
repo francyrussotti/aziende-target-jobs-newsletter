@@ -307,7 +307,8 @@ def main():
 
     # L'anteprima parte da zero, altrimenti dopo l'invio del giorno sarebbe sempre vuota
     viste = {} if anteprima else dict(seen.get("proposte") or {})
-    nuove, escluse = approfondisci(scegli(lista + altre + social, filtro, viste, oggi))
+    tutte = lista + altre + social
+    nuove, escluse = approfondisci(scegli(tutte, filtro, viste, oggi))
     for o, motivo in escluse:
         print(f"   ✂️  {o['azienda'][:30]} · {o['titolo'][:60]} → {motivo}")
     for o in nuove:
@@ -327,11 +328,16 @@ def main():
           f"{len(stat['problemi'])} fonti non lette · Parigi: {parigi['conteggi']} {parigi['errori']} · "
           f"LinkedIn: {'saltato, manca APIFY_TOKEN' if da_linkedin is None else errore_linkedin or len(social)}")
 
-    html = mail.genera_html(nuove, stat)
+    html, nuove, rinviate = mail.componi(nuove, stat)
+    if rinviate:
+        print(f"✂️  Mail piena: {len(rinviate)} annunci rinviati alla prossima")
+        fuori = {_chiave(o) for o in rinviate}
+        viste = {} if anteprima else dict(seen.get("proposte") or {})
+        scegli([o for o in tutte if _chiave(o) not in fuori], filtro, viste, oggi)     # le rinviate non sono viste
     if anteprima:
         # Seconda esecuzione sugli stessi annunci e confronto con le mail già partite
-        ripetuti = scegli(lista + altre + social, filtro, dict(viste), oggi)
-        dopo_invio = scegli(lista + altre + social, filtro, dict(seen.get("proposte") or {}), oggi)
+        ripetuti = scegli(tutte, filtro, dict(viste), oggi)
+        dopo_invio = scegli(tutte, filtro, dict(seen.get("proposte") or {}), oggi)
         print(f"🔁 Seconda esecuzione: {len(ripetuti)} ripetuti · nuovi rispetto alle mail già inviate: {len(dopo_invio)}")
         for o in dopo_invio:
             print(f"   🆕 {o['azienda']} | {o['titolo']} | {o['url']}")
@@ -359,8 +365,9 @@ def main():
     seen["ultima_run"] = seen["ultimo_invio"] = oggi
     nl.salva_seen(seen)
     if os.path.exists(IN_ATTESA_FILE):
+        restano = [o for o in in_attesa() if o["url"] in {r["url"] for r in rinviate}]
         with open(IN_ATTESA_FILE, "w", encoding="utf-8") as f:
-            f.write("[]\n")
+            json.dump(restano, f, ensure_ascii=False)
     print(f"💾 Storico salvato ({len(seen['proposte'])} offerte proposte)")
 
 

@@ -21,6 +21,10 @@ on:
         description: "Invia anche se la mail di oggi è già partita"
         type: boolean
         default: false
+      senza_linkedin:
+        description: "Salta LinkedIn (tetto di 15 annunci al giorno già usato)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -71,7 +75,7 @@ jobs:
           GMAIL_MITTENTE: ${{ secrets.GMAIL_MITTENTE }}
           GMAIL_PASSWORD: ${{ secrets.GMAIL_PASSWORD }}
           EMAIL_DESTINATARIO: ${{ secrets.EMAIL_DESTINATARIO }}
-          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}   # facoltativo: senza, LinkedIn è saltato
+          APIFY_TOKEN: ${{ !inputs.senza_linkedin && secrets.APIFY_TOKEN || '' }}   # facoltativo: senza, LinkedIn è saltato
           NEWSLETTER_FORZA: ${{ inputs.forza }}
         run: python -u giornaliera.py
       - name: Commit storico e fonti

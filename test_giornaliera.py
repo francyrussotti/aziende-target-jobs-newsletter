@@ -240,6 +240,22 @@ class TestRun(unittest.TestCase):
                 self.assertEqual(self.lancia(seen)[:2], (0, 1))
         self.assertEqual([len(c.args[0]) for c in html.call_args_list], [3, 3, 0])
 
+    def test_mail_piena_rinvia_senza_perdere(self):
+        tante = [{"titolo": f"Partnerships Manager {i}", "azienda": f"Acme{i}", "location": "Paris",
+                  "url": f"https://x.it/{i}", "testo": LUNGO} for i in range(200)]
+        # lo stesso annuncio anche da un'altra fonte: non deve far sparire quello rinviato
+        doppi = [{**o, "url": o["url"] + "/bis"} for o in tante]
+        with mock.patch.object(mail, "genera_html", wraps=mail.genera_html) as html:
+            seen, proposti, giorno = {"ids": {}}, [], g.adesso()
+            for i in range(4):
+                with mock.patch.object(g, "adesso", return_value=giorno + g.timedelta(days=i)):
+                    codice, invii, seen = self.lancia(seen, parigi={"offerte": tante + doppi, "conteggi": {}, "errori": {}})
+                self.assertEqual((codice, invii), (0, 1))
+                offerte, stat = html.call_args.args
+                self.assertLessEqual(len(mail.genera_html(offerte, stat).encode()), nl.MAX_EMAIL_BYTES)
+                proposti += [o["titolo"] for o in offerte]
+        self.assertEqual((len(proposti), len(set(proposti))), (200, 200))
+
     def test_invio_fallito_non_salva(self):
         codice, _, seen = self.lancia({"ids": {}}, invio="auth")
         self.assertEqual(codice, 1)

@@ -261,6 +261,18 @@ def _titolo_sezione(testo, nota=""):
             f'color:{INK};">{html_lib.escape(testo)}</div>{nota}</td></tr>')
 
 
+def componi(offerte, stat):
+    """→ (html, offerte dentro la mail, offerte rinviate). Gmail taglia i messaggi oltre ~102 KB: chi
+    non ci sta, partendo dal fondo, va nella mail successiva invece di perdersi."""
+    ordinate = sum(dividi(offerte), [])
+    n = len(ordinate)
+    while True:
+        html = genera_html(ordinate[:n], {**stat, "rinviate": len(ordinate) - n})
+        if n == 0 or len(html.encode("utf-8")) <= nl.MAX_EMAIL_BYTES:
+            return html, ordinate[:n], ordinate[n:]
+        n -= max(1, (len(ordinate)) // 50)
+
+
 def genera_html(offerte, stat):
     esc = html_lib.escape
     d = adesso()
@@ -296,6 +308,9 @@ def genera_html(offerte, stat):
     if tutti:
         fonti = f"{letti} annunci letti" + (f", di cui {stat['letti_linkedin']} da LinkedIn" if stat.get("letti_linkedin") else "") + "."
         note.append(fonti + (f" {stat['escluse']} esclusi per la lingua." if stat["escluse"] else ""))
+    if stat.get("rinviate"):
+        note.append("1 altro annuncio nella prossima mail." if stat["rinviate"] == 1 else
+                    f"Altri {stat['rinviate']} annunci nella prossima mail: qui non ci stavano.")
     if stat["problemi"]:
         nomi = [azienda_breve(n) for n in stat["problemi"]]
         note.append(f"Fonti non lette oggi: {', '.join(nomi[:4])}" + (f" e altre {len(nomi) - 4}." if len(nomi) > 4 else "."))
