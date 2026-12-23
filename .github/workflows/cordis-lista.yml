@@ -1,0 +1,56 @@
+name: 🛰️ Aziende Target - dati CORDIS
+
+# Scarica CORDIS e calcola le aziende candidate (cordis/cordis_discovery.py).
+# Il risultato (cand.csv + info.json) sta da solo sul ramo dati-cordis, senza storico:
+# il lunedì alle 06:47 (Roma) l'attività di Claude lo legge e aggiorna la pagina
+# "Aziende Target Europa", da cui la newsletter importa la lista.
+# Gira la domenica perché i cron di GitHub qui arrivano con molte ore di ritardo.
+# Non tocca main, non invia email, non avvia la newsletter.
+on:
+  schedule:
+    - cron: "23 9 * * 0"
+  push:
+    branches: [cordis-lista]
+    paths: [cordis/**, .github/workflows/cordis-lista.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cordis-lista
+  cancel-in-progress: false
+
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install "pandas>=2.2,<4"
+      - name: Scarica CORDIS e calcola le candidate
+        run: python -u cordis/cordis_discovery.py --workdir "$RUNNER_TEMP/cordis" --out "$RUNNER_TEMP/cand.csv"
+      - name: Controllo e pubblicazione sul ramo dati-cordis
+        run: |
+          set -e
+          mkdir "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out"
+          cp ../cand.csv .
+          python - <<'PY'
+          import datetime, json, sys
+          import pandas as pd
+          n = len(pd.read_csv("cand.csv"))
+          if n < 500:
+              sys.exit(f"Solo {n} aziende: dati sospetti, non pubblicati")
+          ora = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+          json.dump({"generato": ora, "aziende": n}, open("info.json", "w"))
+          print(n, "aziende,", ora)
+          PY
+          git init -q -b dati-cordis
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add cand.csv info.json
+          git commit -q -m "dati CORDIS $(date -u +%F)"
+          git push --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" dati-cordis
