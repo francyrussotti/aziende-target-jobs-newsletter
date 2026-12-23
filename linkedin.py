@@ -72,8 +72,9 @@ def prova(massimo):
     print(f"🔗 {len(offerte)} annunci · errore: {errore or 'nessuno'}")
     import giornaliera as g
     import mail
-    scelte = g.scegli(g.candidate_parigi({"offerte": offerte}), g.carica_filtro(), {}, f"{g.adesso():%Y-%m-%d}")
-    tenute, escluse = g.approfondisci(scelte)
+    filtro = g.carica_filtro()
+    scelte = g.scegli(g.candidate_parigi({"offerte": offerte}), filtro, {}, f"{g.adesso():%Y-%m-%d}")
+    tenute, escluse = g.approfondisci(scelte, filtro.par["quota_nel_testo"])
     esito = {o["url"]: f"✅ {o['sezione']} · {mail.testo_lingua(o)} · {mail.testo_debole(o)}" for o in tenute}
     esito.update({o["url"]: f"✂️ {motivo}" for o, motivo in escluse})
     for o in offerte:

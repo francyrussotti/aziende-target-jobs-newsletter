@@ -241,7 +241,10 @@ def normalizza_titolo(t):
     return normalizza(t)
 
 
-def approfondisci(nuove):
+RUOLI_CLIENTI = {"partnership e business development", "business development", "customer success", "mercato italiano"}
+
+
+def approfondisci(nuove, quota=None):
     """Legge le descrizioni: toglie chi chiede il francese o una lingua non parlata, sposta
     tra le poco probabili chi chiede troppa esperienza. → (tenute, escluse)"""
     def leggi(o):
@@ -268,6 +271,12 @@ def approfondisci(nuove):
             o["lingua"], letto = o["lingua_letta"], True
         o["letto"] = letto
         o["frasi_anni"] = [f.strip()[:140] for f in lingue._frasi(testo) if re.search(r"(?i)\byears?\b", f)]
+        # Fra non vuole vendere con obiettivi numerici: quei ruoli restano, ma in fondo
+        m = quota.search(testo) if quota and RUOLI_CLIENTI & set(o["ambiti"]) else None
+        if m:
+            o["dubbi"].insert(0, f"obiettivi di vendita nel testo («{m.group(0).lower()}»)")
+        if o["sezione"] == "parigi" and (m or any("vendita diretta" in d for d in o["dubbi"])):
+            o["sezione"] = "vendita"
         if o["anni"] and o["anni"] >= ANNI_TROPPI and o["sezione"] != "dubbie":
             o["sezione"] = "dubbie"
         tenute.append(o)
@@ -319,7 +328,7 @@ def main():
     # Aziende tolte da Fra (dati/promettenti_tolte.txt): via da ogni fonte
     via = promettenti.tolte()
     tutte = [o for o in lista + altre + della_mappa + social if promettenti.norma(o["azienda"]) not in via]
-    nuove, escluse = approfondisci(scegli(tutte, filtro, viste, oggi))
+    nuove, escluse = approfondisci(scegli(tutte, filtro, viste, oggi), filtro.par["quota_nel_testo"])
     date_annunci.completa(nuove, oggi, filtro.giorni_vecchio or 60)
     for o, motivo in escluse:
         print(f"   ✂️  {o['azienda'][:30]} · {o['titolo'][:60]} → {motivo}")

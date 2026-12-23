@@ -129,7 +129,7 @@ def leggibile(dubbio):
     """I motivi del filtro, scritti per chi legge la mail. "" = già detto altrove."""
     for modello, testo in [
         (r"titolo generico .*", "titolo generico"),
-        (r"mercato italiano ma vendita diretta .*", "vendita a freddo, ripiego"),
+        (r"mercato italiano ma vendita diretta .*", "vendita a freddo"),
         (r"customer success: .*", "mercato seguito non indicato"),
         (r".*: verificare contenuto e livello", "contenuto da verificare"),
         (r"«(.+)»: verificare il livello", r"livello forse alto"),
@@ -162,13 +162,16 @@ def testo_debole(o, massimo=None):
 #  Ordine
 # ------------------------------------------------------------
 
-PRIORITA = {"innovation consulting", "spazio", "energia", "bandi e fondi", "open innovation e startup"}
+# Il lavoro quotidiano scelto da Fra il 23/12: progetti e fondi, analisi, struttura di piccole aziende
+PREFERITI = {"progetti e fondi", "bandi e fondi", "gare e offerte", "analisi di startup e mercati", "struttura di startup",
+             "innovation consulting", "open innovation e startup", "vc portfolio/platform"}
+PRIORITA = PREFERITI | {"innovation consulting", "spazio", "energia", "bandi e fondi", "open innovation e startup"}
 
 
 def ordine(o):
-    """Prima chi ha la lingua chiara, poi i settori dell'obiettivo e il mercato italiano; in fondo vendita diretta e testi non letti."""
-    vendita = any("vendita diretta" in d for d in o["dubbi"])
-    return (vendita, not o.get("letto"), lingua_breve(o)[1], not (o["open"] or PRIORITA & set(o["ambiti"])),
+    """Prima il lavoro preferito, poi i settori dell'obiettivo e il mercato italiano. I testi non letti
+    e le lingue non chiare vengono dopo."""
+    return (not o.get("letto"), lingua_breve(o)[1], not PREFERITI & set(o["ambiti"]), not (o["open"] or PRIORITA & set(o["ambiti"])),
             "mercato italiano" not in o["ambiti"], (o.get("anni") or 0) >= ANNI_ALTI, len(o["dubbi"]),
             nl.eta_giorni(o.get("data")) or 0)
 
@@ -176,7 +179,7 @@ def ordine(o):
 def da_guardare_prima(o):
     """Testo letto, settore o mercato giusto, esperienza alla portata, annuncio non vecchio."""
     return bool(o["sezione"] == "parigi" and o.get("letto") and (o.get("anni") or 0) < ANNI_ALTI
-                and not any("vendita diretta" in d or d.startswith("pubblicata il") for d in o["dubbi"])
+                and not any(d.startswith("pubblicata il") or " ma area «" in d for d in o["dubbi"])
                 and (o["open"] or (PRIORITA | {"mercato italiano", "partnership e business development"}) & set(o["ambiti"])))
 
 
@@ -186,13 +189,14 @@ def _per_data(offerte):
 
 
 def dividi(offerte):
-    """→ (prime, altre, senza data, ripiego, poco probabili), nell'ordine in cui si numerano.
+    """→ (prime, altre, senza data, ripiego, vendita, poco probabili), nell'ordine in cui si numerano.
     Le prime sono scelte per fit; ogni gruppo è poi in ordine di data."""
     parigi = sorted((o for o in offerte if o["sezione"] == "parigi"), key=ordine)
     prime = [o for o in parigi if da_guardare_prima(o)][:MAX_PRIME]
     altre = _per_data(o for o in parigi if not any(o is p for p in prime))
     return (_per_data(prime), [o for o in altre if o.get("data")], [o for o in altre if not o.get("data")],
             _per_data(o for o in offerte if o["sezione"] == "ripiego"),
+            _per_data(o for o in offerte if o["sezione"] == "vendita"),
             _per_data(o for o in offerte if o["sezione"] == "dubbie"))
 
 
@@ -205,8 +209,8 @@ def _nuovi(n):
 
 
 def oggetto(offerte):
-    prime, altre, senza_data, ripiego, _ = dividi(offerte)
-    tutti = prime + altre + senza_data + ripiego
+    prime, altre, senza_data, ripiego, vendita, _ = dividi(offerte)
+    tutti = prime + altre + senza_data + ripiego + vendita
     if not tutti:
         return f"{NOME}: niente di nuovo oggi"
     nomi = list(dict.fromkeys(azienda_breve(o["azienda"]) for o in tutti))
@@ -294,14 +298,15 @@ def genera_html(offerte, stat):
     esc = html_lib.escape
     d = adesso()
     oggi = f"{GIORNI[d.weekday()]} {d.day} {MESI[d.month - 1]}"
-    prime, altre, senza_data, ripiego, dubbie = dividi(offerte)
-    tutti = prime + altre + senza_data + ripiego
+    prime, altre, senza_data, ripiego, vendita, dubbie = dividi(offerte)
+    tutti = prime + altre + senza_data + ripiego + vendita
     numero, corpo = 0, ""
     for titolo, nota, gruppo, stile in [
         ("Da guardare per primi", "", prime, _scheda),
         ("Gli altri a Parigi" if prime else "A Parigi", "Dal più recente.", altre, _compatta),
         ("Senza data di pubblicazione", "L'annuncio non la riporta: potrebbero essere vecchi.", senza_data, _compatta),
         ("Fuori Parigi", "Solo come ripiego.", ripiego, _compatta),
+        ("Vendita", "Clienti o partner da convincere con obiettivi numerici: non è il lavoro che preferisci.", vendita, _compatta),
         ("Poco probabili", "Titolo generico, altra area o troppa esperienza richiesta.", dubbie, _minima)]:
         if not gruppo:
             continue

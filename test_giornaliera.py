@@ -83,6 +83,7 @@ class TestScelta(unittest.TestCase):
             offerta("Partnerships Manager"),
             offerta("Account Manager Italian Market"),
             offerta("Strategy Analyst"),
+            offerta("Business Analyst"),
             offerta("Strategic Project Manager Italy"),
             offerta("People Onboarding Specialist"),
             offerta("Consultant", azienda="Novaspace", lista=True, open=True),
@@ -91,7 +92,7 @@ class TestScelta(unittest.TestCase):
             offerta("Software Engineer"),
             offerta("Partnerships Intern")])}
         self.assertEqual(r, {"Partnerships Manager": "parigi", "Account Manager Italian Market": "parigi",
-                             "Strategy Analyst": "dubbie",
+                             "Strategy Analyst": "parigi", "Business Analyst": "dubbie",
                              "Strategic Project Manager Italy": "parigi", "People Onboarding Specialist": "dubbie",
                              "Consultant": "parigi",
                              "Innovation Consultant": "ripiego"})
@@ -141,6 +142,16 @@ class TestApprofondisci(unittest.TestCase):
         tenute, _ = self.prova(LUNGO + "\nYou bring 8+ years of experience in sales.")
         self.assertEqual((tenute[0]["sezione"], tenute[0]["anni"]), ("dubbie", 8))
 
+    def test_vendita_in_fondo(self):
+        quota = g.carica_filtro().par["quota_nel_testo"]
+        def sezione(ambito, testo, dubbi=()):
+            o = {**offerta("Ruolo", testo=LUNGO + testo), "sezione": "parigi", "ambiti": [ambito], "dubbi": list(dubbi)}
+            return g.approfondisci([o], quota)[0][0]["sezione"]
+        self.assertEqual(sezione("customer success", "You own a quota and close renewals."), "vendita")
+        self.assertEqual(sezione("customer success", "You help clients adopt the product."), "parigi")
+        self.assertEqual(sezione("progetti e fondi", "You track revenue targets across teams."), "parigi")
+        self.assertEqual(sezione("mercato italiano", "", ["mercato italiano ma vendita diretta («sdr»): ripiego"]), "vendita")
+
     def test_testo_mancante_dichiarato(self):
         with mock.patch.object(g.tf, "descrizione", return_value=""):
             tenute, _ = self.prova("")
@@ -160,10 +171,10 @@ class TestEmail(unittest.TestCase):
 
     def test_ordine_e_motivi(self):
         base = {**offerta("X"), "anni": None, "letto": True, "lingua": [], "dubbi": []}
-        bdr = {**base, "titolo": "BDR", "ambiti": ["mercato italiano"], "dubbi": ["mercato italiano ma vendita diretta («bdr»): ripiego"]}
         spazio = {**base, "titolo": "Consultant", "ambiti": ["spazio"]}
         am = {**base, "titolo": "AM", "ambiti": ["mercato italiano"]}
-        self.assertEqual([o["titolo"] for o in sorted([bdr, am, spazio], key=mail.ordine)], ["Consultant", "AM", "BDR"])
+        progetti = {**base, "titolo": "PM", "ambiti": ["progetti e fondi"]}
+        self.assertEqual([o["titolo"] for o in sorted([am, spazio, progetti], key=mail.ordine)], ["PM", "Consultant", "AM"])
         self.assertEqual(mail.leggibile("pubblicata il 2026-10-12: annuncio vecchio?"), "annuncio vecchio")
         self.assertEqual(mail.leggibile("«enterprise»: verificare il livello"), "livello forse alto")
 
@@ -188,7 +199,7 @@ class TestEmail(unittest.TestCase):
     def test_ordine_per_data(self):
         base = {**offerta("X"), "sezione": "parigi", "ambiti": ["customer success"], "dubbi": [], "lingua": [], "letto": True, "anni": None}
         offerte = [{**base, "titolo": d or "senza", "data": d} for d in ("2026-10-01", "", "2026-12-20", "2025-11-30")]
-        _, altre, senza, _, _ = mail.dividi(offerte)
+        _, altre, senza, *_ = mail.dividi(offerte)
         self.assertEqual([o["titolo"] for o in altre + senza], ["2026-12-20", "2026-10-01", "2025-11-30", "senza"])
         with mock.patch.object(mail, "adesso", return_value=mail.datetime(2026, 12, 23)):
             self.assertEqual([mail.quando(o) for o in altre + senza],
@@ -199,7 +210,7 @@ class TestEmail(unittest.TestCase):
         base = {**offerta("X"), "sezione": "parigi", "ambiti": ["spazio"], "dubbi": [], "lingua": [], "letto": True, "anni": None}
         offerte = [{**base, "titolo": f"Ruolo {i}"} for i in range(7)] + \
                   [{**base, "titolo": "Altrove", "sezione": "ripiego", "sede": "Milan"}, {**base, "titolo": "Incerto", "sezione": "dubbie"}]
-        self.assertEqual([len(x) for x in mail.dividi(offerte)], [5, 0, 2, 1, 1])
+        self.assertEqual([len(x) for x in mail.dividi(offerte)], [5, 0, 2, 1, 0, 1])
         html = mail.genera_html(offerte, STAT)
         self.assertEqual([html.count(f">{n}. ") for n in range(1, 11)], [1] * 9 + [0])
 
