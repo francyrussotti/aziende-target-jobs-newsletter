@@ -14,6 +14,8 @@ import re
 import sys
 import threading
 
+import lingue
+
 FONTI = [("Greenhouse", "scrape_greenhouse"), ("Lever", "scrape_lever"), ("Ashby", "scrape_ashby"),
          ("SmartRecruiters", "scrape_smartrecruiters"), ("Portfolio VC", "scrape_portfolio_vc")]
 
@@ -34,9 +36,14 @@ def conserva_descrizioni(modulo, scartati):
     def passa_filtri(titolo, location, descrizione):
         ultimo.testo = modulo.pulisci_html(descrizione) if descrizione else ""
         ok = filtri(titolo, location, descrizione)
+        # Paris Jobs tiene solo gli annunci in inglese: quelli in italiano qui servono
+        if not ok and modulo.is_paris_location(location) and lingue.lingua_testo(ultimo.testo) == "it":
+            ok = not (modulo._TITOLO_ESCLUSO.search(titolo or "") or modulo.requires_french_hard(ultimo.testo))
         # Scarti da poter ricontrollare nel log: proprio i ruoli più cercati
-        if not ok and RE_DA_SPIEGARE.search(titolo or "") and modulo.is_paris_location(location):
+        if not ok and RE_DA_SPIEGARE.search(titolo or "") and \
+                (modulo.is_paris_location(location) or "ital" in titolo.lower()):
             scartati.append(f"{titolo} | {location}"
+                            + f" | testo: {lingue.lingua_testo(ultimo.testo) or '?'}"
                             + (" | francese richiesto" if modulo.requires_french_hard(ultimo.testo) else ""))
         return ok
 

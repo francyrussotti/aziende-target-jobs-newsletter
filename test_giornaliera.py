@@ -4,6 +4,7 @@ Avvio:  python -m unittest -v test_giornaliera
 """
 import json
 import os
+import re
 import tempfile
 import types
 import unittest
@@ -38,6 +39,11 @@ class TestDescrizione(unittest.TestCase):
             ("Over the past 10 years our company gained experience", None),
             ("We have 15 years of experience in space", None),
             ("A 2 years contract in Paris", None),
+            ("5–8 years in partner success or consulting delivery", 5),
+            ("You have 4 to 6 years in B2B SaaS, including at least 3 in partnerships", 4),
+            ("5+ years closing complex SaaS deals", 5),
+            ("800 MW remain to be secured over the next five years.", None),
+            ("your data may be retained for 2 years from our last exchange", None),
             ("Fluent in Italian", None),
         ]:
             self.assertEqual(g.anni_richiesti(testo), atteso, testo)
@@ -187,7 +193,8 @@ class TestRun(unittest.TestCase):
 
 class TestRaccoltaParigi(unittest.TestCase):
     def test_descrizione_conservata_e_fonte_rotta(self):
-        m = types.SimpleNamespace(pulisci_html=lambda t: t, passa_filtri=lambda t, l, d: True,
+        m = types.SimpleNamespace(pulisci_html=lambda t: t, passa_filtri=lambda t, l, d: d == "testo lungo",
+                                  _TITOLO_ESCLUSO=re.compile("senior", re.I),
                                   _con_azienda=lambda o, s, n: {**o, "azienda": n, "azienda_id": s},
                                   is_paris_location=lambda l: True, requires_french_hard=lambda t: False,
                                   LEVER_SLUGS=["acme"])
@@ -204,6 +211,10 @@ class TestRaccoltaParigi(unittest.TestCase):
         self.assertEqual(r["offerte"][0]["testo"], "testo lungo")
         self.assertEqual((r["conteggi"], len(r["errori"])), ({"Lever": 1}, len(rp.FONTI) - 1))
         self.assertIn("partoo", m.LEVER_SLUGS)
+        italiano = "Siamo alla ricerca di una persona che si occupi dei nostri clienti in Italia e della crescita. " * 6
+        self.assertTrue(m.passa_filtri("Account Manager Italian Market", "Paris", italiano))
+        self.assertFalse(m.passa_filtri("Senior Account Manager Italian Market", "Paris", italiano))
+        self.assertFalse(m.passa_filtri("Account Manager", "Paris", "Wir suchen " * 60))
 
 
 if __name__ == "__main__":

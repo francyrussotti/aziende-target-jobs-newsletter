@@ -56,8 +56,10 @@ _N = r"(\d{1,2}|" + "|".join(_NUMERI) + r")"
 RE_ANNI = re.compile(rf"(?i)\b{_N}\s*(?:\+|plus\b)?\s*(?:(?:-|–|to|à|or|/)\s*(?:\d{{1,2}}|{'|'.join(_NUMERI)})\s*\+?\s*)?"
                      r"(?:years?|yrs?|ans|anni)\b['’]?")
 RE_ESPERIENZA = re.compile(r"(?i)\b(experience|exp[ée]rience|esperienza|track record|background|worked|working)\b")
+# "5–8 years in partner success", "5+ years closing SaaS deals": esperienza senza dirlo
+RE_ANNI_DI = re.compile(r"(?i)\s*(?:in|as|\w+ing)\b")
 # "Over the past 10 years", "we have 15 years of experience": parla dell'azienda
-RE_AZIENDA = re.compile(r"(?i)\b(we|we've|our|company|founded|past|last|history|since|over the)\b")
+RE_AZIENDA = re.compile(r"(?i)\b(we|we've|our|company|founded|past|last|next|history|since|over the)\b")
 
 
 def anni_richiesti(testo):
@@ -66,7 +68,7 @@ def anni_richiesti(testo):
     for frase in lingue._frasi(testo):
         for m in RE_ANNI.finditer(frase):
             prima, dopo = frase[max(0, m.start() - 50):m.start()], frase[m.end():m.end() + 80]
-            if not RE_ESPERIENZA.search(prima + " " + dopo) or RE_AZIENDA.search(prima):
+            if not (RE_ESPERIENZA.search(prima + " " + dopo) or RE_ANNI_DI.match(dopo)) or RE_AZIENDA.search(prima):
                 continue
             n = _NUMERI.get(m.group(1).lower()) or int(m.group(1))
             if 0 < n <= 15:
@@ -169,7 +171,7 @@ def candidate_target(aziende, risultati):
 
 # I portali dei fondi usano il nome della startup comprata: vale chi pubblica l'annuncio
 NOMI_DA_SITO = {"salesforce.com": "Salesforce", "databricks.com": "Databricks", "paloaltonetworks.com": "Palo Alto Networks",
-                "visa.wd5.myworkdayjobs.com": "Visa"}
+                "lever.co/insiderone": "Insider One", "visa.wd5.myworkdayjobs.com": "Visa"}
 
 
 def nome_vero(o):

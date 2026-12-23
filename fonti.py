@@ -15,7 +15,6 @@ e solleva FonteErrore se la fonte non risponde (≠ "0 offerte").
 import html as html_lib
 import re
 import threading
-import time
 import unicodedata
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
@@ -292,18 +291,7 @@ def _workday_facet(facets):
     return {param: trovati[param]}
 
 
-# Workday risponde 429 se si leggono più portali insieme (dal 23/11/2026 tutti in errore):
-# un portale alla volta, con una pausa tra le pagine.
-_WORKDAY_LOCK = threading.Lock()
-WORKDAY_PAUSA = 0.4
-
-
 def workday(url, **_):
-    with _WORKDAY_LOCK:
-        return _workday(url)
-
-
-def _workday(url):
     """url = pagina pubblica, es. https://thales.wd3.myworkdayjobs.com/fr-FR/Careers"""
     u = urlparse(url)
     parti = [p for p in u.path.split("/") if p]
@@ -318,7 +306,6 @@ def _workday(url):
     base = f"https://{u.netloc}/{lingua + '/' if lingua else ''}{sito}"
 
     def pagina(offset, facet):
-        time.sleep(WORKDAY_PAUSA)
         return _json(api, metodo="POST", json={"appliedFacets": facet, "limit": 20,
                                                  "offset": offset, "searchText": ""},
                      headers={"Content-Type": "application/json"})
