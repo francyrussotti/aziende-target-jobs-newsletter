@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["claude/**"]
-    paths: ["giornaliera.py", "raccolta_parigi.py", ".github/workflows/anteprima.yml"]
+    paths: ["giornaliera.py", "mail.py", "dati/in_attesa.json", "raccolta_parigi.py", ".github/workflows/anteprima.yml"]
 
 permissions:
   contents: read
@@ -28,5 +28,6 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -u giornaliera.py --anteprima
       - run: gzip -9c anteprima.html | base64 -w 3000 | sed 's/^/ANTEPRIMA|/'
+      - run: gzip -9c anteprima.json | base64 -w 3000 | sed 's/^/DATI|/'
       - uses: actions/upload-artifact@v4
         with: {name: anteprima, path: anteprima.html}

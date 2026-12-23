@@ -20,6 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from email.utils import formataddr
 
 import fonti as tf
 import lingue
@@ -451,7 +452,7 @@ def _smtp(porta):
     return s
 
 
-def invia_email(html_body, oggetto_email):
+def invia_email(html_body, oggetto_email, nome_mittente=""):
     """Invio via Gmail (App Password). Destinatari in CCN: nell'intestazione
     compare solo il mittente. Restituisce 'ok', 'auth', 'config' o 'errore'.
     Prova la porta 465 (SSL) e, se la connessione si chiude, la 587 (STARTTLS)."""
@@ -471,7 +472,8 @@ def invia_email(html_body, oggetto_email):
           f"mittente @gmail.com/@googlemail.com: {gmail} · mittente con spazi o '<>': {strani}")
     destinatari = list(dict.fromkeys(d for d in re.split(r"[,;\s]+", dest) if d))
     msg = MIMEMultipart("alternative")
-    msg["Subject"], msg["From"], msg["To"] = oggetto_email, mittente, mittente
+    msg["Subject"], msg["To"] = oggetto_email, mittente
+    msg["From"] = formataddr((nome_mittente, mittente)) if nome_mittente else mittente
     msg.attach(MIMEText(html_body, "html", "utf-8"))
     for tentativo, (porta, attesa) in enumerate([(465, 0), (587, 5), (465, 20), (587, 20)], 1):
         time.sleep(attesa)

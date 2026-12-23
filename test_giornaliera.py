@@ -12,6 +12,7 @@ from unittest import mock
 
 import giornaliera as g
 import linkedin
+import mail
 import newsletter as nl
 import raccolta_parigi as rp
 
@@ -103,6 +104,20 @@ class TestScelta(unittest.TestCase):
         # Ripubblicata con un altro link mentre la prima è ancora aperta
         self.assertEqual(self.scegli([o, offerta("Partnerships Manager", url="https://y.it/2")], viste), [])
 
+    def test_ripubblicata_dopo_la_chiusura(self):
+        viste = {}
+        self.scegli([offerta("Account Manager - Italian Market", "Aircall.io, Inc.", "Paris Office")], viste)
+        for titolo in ("Account Manager Italian Market (M/F/X)", "Account Manager, Italian Market - Paris"):
+            self.assertEqual(self.scegli([offerta(titolo, "Aircall", url="https://linkedin.com/9")], viste), [], titolo)
+        self.assertEqual(len(self.scegli([offerta("Partnerships Manager", "Aircall")], viste)), 1)
+
+    def test_altra_citta_non_nasconde_parigi(self):
+        viste = {}
+        self.assertEqual(len(self.scegli([offerta("Innovation Consultant", sede="Milan")], viste)), 1)
+        self.assertEqual(self.scegli([offerta("Innovation Consultant", sede="Milan", url="https://y.it/3")], viste), [])
+        self.assertEqual(len(self.scegli([offerta("Innovation Consultant", url="https://y.it/4")], viste)), 1)
+        self.assertEqual(self.scegli([offerta("Innovation Consultant", sede="Milan", url="https://y.it/5")], viste), [])
+
     def test_doppione_tra_bacini_vince_la_lista(self):
         r = self.scegli([offerta("Partnerships Manager", "Aircall"),
                          offerta("Partnerships Manager", "Aircall SAS", lista=True, url="https://z.it/1")])
@@ -120,7 +135,7 @@ class TestApprofondisci(unittest.TestCase):
 
     def test_francese_gradito_resta(self):
         tenute, _ = self.prova(LUNGO + "\nFluent in English. French is a plus.")
-        self.assertIn("French is a plus", g.testo_lingua(tenute[0]))
+        self.assertIn("French is a plus", mail.testo_lingua(tenute[0]))
 
     def test_troppa_esperienza_in_fondo(self):
         tenute, _ = self.prova(LUNGO + "\nYou bring 8+ years of experience in sales.")
@@ -129,31 +144,53 @@ class TestApprofondisci(unittest.TestCase):
     def test_testo_mancante_dichiarato(self):
         with mock.patch.object(g.tf, "descrizione", return_value=""):
             tenute, _ = self.prova("")
-        self.assertEqual(g.testo_lingua(tenute[0]), "non verificata")
-        self.assertIn("non leggibile", g.testo_debole(tenute[0]))
+        self.assertEqual(mail.testo_lingua(tenute[0]), "non verificata")
+        self.assertIn("non leggibile", mail.testo_debole(tenute[0]))
 
 
 class TestEmail(unittest.TestCase):
     def test_html_e_oggetto(self):
         o = {**offerta("Partnerships <Manager>", testo=""), "sezione": "parigi", "ambiti": ["mercato italiano"],
              "dubbi": [], "lingua": ["Fluent in English"], "letto": True, "anni": 2}
-        html = g.genera_html([o], STAT)
+        html = mail.genera_html([o], STAT)
         self.assertIn("Partnerships &lt;Manager&gt;", html)
-        self.assertIn("«Fluent in English»", html)
-        self.assertIn("1 nuova offerta", g.oggetto([o]))
+        self.assertIn(">Inglese</span>", html)
+        self.assertIn(mail.NOME, html)
+        self.assertEqual(mail.oggetto([o]), f"{mail.NOME}: 1 annuncio nuovo (Acme)")
 
     def test_ordine_e_motivi(self):
         base = {**offerta("X"), "anni": None, "letto": True, "dubbi": []}
         bdr = {**base, "titolo": "BDR", "ambiti": ["mercato italiano"], "dubbi": ["mercato italiano ma vendita diretta («bdr»): ripiego"]}
         spazio = {**base, "titolo": "Consultant", "ambiti": ["spazio"]}
         am = {**base, "titolo": "AM", "ambiti": ["mercato italiano"]}
-        self.assertEqual([o["titolo"] for o in sorted([bdr, am, spazio], key=g.ordine)], ["Consultant", "AM", "BDR"])
-        self.assertEqual(g.leggibile("pubblicata il 2026-10-12: annuncio vecchio?"), "pubblicata il 12/10/2026, forse vecchia")
-        self.assertEqual(g.leggibile("«enterprise»: verificare il livello"), "livello forse alto («enterprise»)")
+        self.assertEqual([o["titolo"] for o in sorted([bdr, am, spazio], key=mail.ordine)], ["Consultant", "AM", "BDR"])
+        self.assertEqual(mail.leggibile("pubblicata il 2026-10-12: annuncio vecchio?"), "annuncio vecchio, del 12/10/2026")
+        self.assertEqual(mail.leggibile("«enterprise»: verificare il livello"), "livello forse alto")
 
     def test_vuota(self):
-        self.assertIn("Nessuna offerta nuova oggi", g.genera_html([], STAT))
-        self.assertIn("nessuna offerta nuova", g.oggetto([]))
+        self.assertIn("Niente di nuovo oggi", mail.genera_html([], STAT))
+        self.assertIn("niente di nuovo oggi", mail.oggetto([]))
+
+    def test_lingua_breve(self):
+        for frasi, atteso in [
+            (None, ("Lingua da verificare", True)),
+            ([], ("Lingua non indicata", True)),
+            (["Fluency in Italian and English are mandatory.", "Fluency in French is a plus."],
+             ("Italiano e inglese, francese gradito", False)),
+            (["You are fully fluent in English (French would be a plus)"], ("Inglese, francese gradito", False)),
+            (["Fluent in English, and professional French preferred"], ("Inglese, francese gradito", False)),
+            (["French lessons offered"], ("Lingua da verificare", True)),
+        ]:
+            self.assertEqual(mail.lingua_breve({"lingua": frasi}), atteso, frasi)
+
+    def test_prime_scelte_e_numeri(self):
+        base = {**offerta("X"), "sezione": "parigi", "ambiti": ["spazio"], "dubbi": [], "lingua": [], "letto": True, "anni": None}
+        offerte = [{**base, "titolo": f"Ruolo {i}"} for i in range(7)] + \
+                  [{**base, "titolo": "Altrove", "sezione": "ripiego", "sede": "Milan"}, {**base, "titolo": "Incerto", "sezione": "dubbie"}]
+        prime, altre, ripiego, dubbie = mail.dividi(offerte)
+        self.assertEqual([len(x) for x in (prime, altre, ripiego, dubbie)], [5, 2, 1, 1])
+        html = mail.genera_html(offerte, STAT)
+        self.assertEqual([html.count(f">{n}. ") for n in range(1, 11)], [1] * 9 + [0])
 
 
 class TestRun(unittest.TestCase):
@@ -171,6 +208,7 @@ class TestRun(unittest.TestCase):
                  mock.patch.object(g, "leggi_parigi", return_value=parigi), \
                  mock.patch.object(g, "carica_filtro", return_value=filtro), \
                  mock.patch.object(g, "ANTEPRIMA_FILE", os.path.join(d, "a.html")), \
+                 mock.patch.object(g, "IN_ATTESA_FILE", os.path.join(d, "attesa.json")), \
                  mock.patch.object(nl, "invia_email", return_value=invio) as invia, \
                  mock.patch.object(g.sys, "argv", ["giornaliera.py", *argv]):
                 try:
@@ -183,8 +221,22 @@ class TestRun(unittest.TestCase):
 
     def test_invia_e_salva(self):
         codice, invii, seen = self.lancia({"ids": {}})
-        self.assertEqual((codice, invii, len(seen["proposte"])), (0, 1, 1))
+        self.assertEqual((codice, invii, len(seen["proposte"])), (0, 1, 2))          # link + azienda e titolo
         self.assertEqual(self.lancia(seen)[1], 0)           # secondo avvio nello stesso giorno
+
+    def test_due_giorni_nessuna_ripetizione(self):
+        """Tutte le fonti, LinkedIn e annunci in attesa compresi: il secondo giorno la mail è vuota."""
+        o = {"titolo": "Innovation Consultant", "azienda": "Beta", "location": "Paris", "url": "https://linkedin.com/2", "testo": LUNGO}
+        attesa = {**o, "azienda": "Gamma", "url": "https://linkedin.com/3"}
+        domani = g.adesso() + g.timedelta(days=1)
+        with mock.patch.object(linkedin, "leggi", return_value=([o], "")), \
+             mock.patch.object(g, "in_attesa", return_value=[attesa]), \
+             mock.patch.object(mail, "genera_html", wraps=mail.genera_html) as html:
+            fallito = self.lancia({"ids": {}}, invio="rete")[2]
+            seen = self.lancia(fallito)[2]
+            with mock.patch.object(g, "adesso", return_value=domani):
+                self.assertEqual(self.lancia(seen)[:2], (0, 1))
+        self.assertEqual([len(c.args[0]) for c in html.call_args_list], [3, 3, 0])
 
     def test_invio_fallito_non_salva(self):
         codice, _, seen = self.lancia({"ids": {}}, invio="auth")
@@ -244,7 +296,7 @@ class TestLinkedin(unittest.TestCase):
         self.assertEqual(self.leggi(401)[0], ([], "chiave Apify non valida"))
         self.assertIn("Timeout", self.leggi(errore=linkedin.requests.Timeout())[0][1])
         self.assertIn("non riconosciuta", self.leggi(200, [{"altro": 1}])[0][1])
-        self.assertIn("credito Apify finito", g.genera_html([], {**STAT, "linkedin": "credito Apify finito"}))
+        self.assertIn("credito Apify finito", mail.genera_html([], {**STAT, "linkedin": "credito Apify finito"}))
 
 
 class TestRaccoltaParigi(unittest.TestCase):

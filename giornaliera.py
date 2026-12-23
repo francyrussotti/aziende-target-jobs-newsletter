@@ -14,7 +14,6 @@
 #   FILTRO_DIR (jobs-aggregator), PARIGI_DIR (francyrussotti-paris)
 # ============================================================
 
-import html as html_lib
 import json
 import os
 import re
@@ -23,30 +22,24 @@ import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
-from zoneinfo import ZoneInfo
 
 import fonti as tf
 import lingue
 import linkedin
+import mail
 import newsletter as nl
 
 FILTRO_DIR = os.environ.get("FILTRO_DIR", "jobs-aggregator")
 PARIGI_DIR = os.environ.get("PARIGI_DIR", "francyrussotti-paris")
 ANTEPRIMA_FILE = "anteprima.html"
+IN_ATTESA_FILE = os.path.join(nl.DIR, "in_attesa.json")
 TIMEOUT_PARIGI = 25 * 60
 
 # Anni di esperienza richiesti: da ANNI_TROPPI in su l'annuncio non è junior/mid e
 # finisce nell'elenco breve in fondo; da ANNI_ALTI è un punto debole.
-ANNI_ALTI, ANNI_TROPPI = 3, 5
-SEZIONI = [("parigi", "Parigi e Île-de-France"), ("ripiego", "Altre sedi (ripiego)"),
-           ("dubbie", "Poco probabili, solo link")]
-MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto",
-        "settembre", "ottobre", "novembre", "dicembre"]
-GIORNI = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"]
+ANNI_ALTI, ANNI_TROPPI = mail.ANNI_ALTI, mail.ANNI_TROPPI
 
-
-def adesso():
-    return datetime.now(ZoneInfo("Europe/Rome"))
+adesso = mail.adesso
 
 
 # ------------------------------------------------------------
@@ -180,9 +173,21 @@ def nome_vero(o):
     return next((n for sito, n in NOMI_DA_SITO.items() if sito in o["url"]), o["azienda"])
 
 
-def sede_breve(sede):
-    """"France - Remote, …, Paris, …" con dieci città diventa "Paris e altre sedi"."""
-    return sede if len(sede) <= 60 else "Paris e altre sedi" if "paris" in sede.lower() else sede[:57] + "…"
+def in_attesa():
+    """Annunci trovati fuori dalla lettura del giorno (dati/in_attesa.json), da proporre una volta:
+    dopo l'invio restano nello storico come gli altri. Chi non è più aperto si salta."""
+    out = []
+    for o in nl._leggi_json(IN_ATTESA_FILE, []):
+        try:
+            pagina = tf._get(o["url"], rapida=True).text
+            if re.search(r"(?i)no longer accepting applications|n.accepte plus de candidatures", pagina):
+                continue
+        except tf.NonTrovata:
+            continue
+        except tf.FonteErrore:
+            pass                    # pagina non leggibile: si propone lo stesso
+        out.append(o)
+    return out
 
 
 def candidate_parigi(dati):
@@ -191,34 +196,37 @@ def candidate_parigi(dati):
 
 
 def _chiave(o):
-    """Stessa azienda e stesso titolo = stesso annuncio, anche da due portali."""
-    pulisci = lambda s: re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).strip()
-    azienda = re.sub(r"\b(sas|sa|inc|gmbh|srl|spa|ltd|io)\b", " ", pulisci(o["azienda"]))
-    return " ".join(azienda.split()), pulisci(o["titolo"])
+    """Stessa azienda e stesso titolo = stesso annuncio, anche da un'altra fonte o ripubblicato."""
+    def pulisci(t):
+        return re.sub(r"[^a-z0-9]+", " ", normalizza_titolo(t).replace("&", " and ")).strip()
+    azienda = re.sub(r"\b(sas|sa|inc|gmbh|srl|spa|ltd|io|com)\b", " ", pulisci(o["azienda"]))
+    titolo = re.sub(r"\b(paris|france|cdi|[hmfwdx](?: [hmfwdx]){1,3})\b", " ", pulisci(o["titolo"]))
+    return " ".join(azienda.split()) + "|" + " ".join(titolo.split())
 
 
 def scegli(candidate, filtro, viste, oggi):
-    """Filtro sul titolo e sulla sede. Segna in `viste` tutto ciò che passa.
+    """Filtro sul titolo e sulla sede. Segna in `viste` tutto ciò che passa, per link e per
+    azienda+titolo: chi è già stato proposto non torna, nemmeno con un altro link.
     → offerte nuove con "sezione" (parigi, ripiego, dubbie), "ambiti", "dubbi"."""
     from aggregator.models import Offerta
-    nuove, chiavi, gia_viste = [], set(), set()
-    # Le aziende della lista per prime: a parità di annuncio vince la loro fonte
-    for o in sorted(candidate, key=lambda o: not o["lista"]):
+    passate, nuove, gia_viste = [], [], set()
+    for o in candidate:
         e = filtro.valuta(Offerta(oggi, o["azienda"], o["titolo"], o["sede"], o["url"], "", o.get("data", "")))
-        if e.sezione == "Escluso":
-            continue
         a_parigi = e.citta == "Parigi" or "Parigi" in e.motivo or \
             bool(re.search(r"(?i)\bfranc(e|ia)\b", o["sede"]))
-        if not a_parigi and e.sezione != "Match":
-            continue                                   # il ripiego solo se è un match pieno
-        k = _chiave(o)
-        gia = o["id"] in viste
-        viste[o["id"]] = oggi
+        if e.sezione == "Match" or (e.sezione != "Escluso" and a_parigi):   # il ripiego solo se è un match pieno
+            passate.append((o, e, a_parigi))
+    # Prima Parigi, poi le aziende della lista: a parità di annuncio vince la prima fonte.
+    # Un ruolo già proposto altrove non nasconde lo stesso ruolo aperto poi a Parigi.
+    for o, e, a_parigi in sorted(passate, key=lambda x: (not x[2], not x[0]["lista"])):
+        base = _chiave(o)
+        k = base if a_parigi else base + "|altrove"
+        gia, doppione = o["id"] in viste, k in viste or base in viste
+        viste[o["id"]] = viste[k] = oggi
         if gia:
             gia_viste.add(k)
-        if gia or k in chiavi:
+        if gia or doppione:
             continue
-        chiavi.add(k)
         if e.sezione == "Match":
             ambiti, dubbi = e.motivo.replace("ambito: ", "").split(", "), []
         else:
@@ -231,8 +239,8 @@ def scegli(candidate, filtro, viste, oggi):
         altra_area = any(" ma area «" in d for d in dubbi)
         incerta = (generico and not o["open"] and "mercato italiano" not in ambiti) or altra_area
         sezione = "ripiego" if not a_parigi else "dubbie" if incerta else "parigi"
-        nuove.append({**o, "sezione": sezione, "ambiti": list(dict.fromkeys(ambiti)), "dubbi": dubbi})
-    return [o for o in nuove if _chiave(o) not in gia_viste]
+        nuove.append({**o, "sezione": sezione, "ambiti": list(dict.fromkeys(ambiti)), "dubbi": dubbi, "chiave": k})
+    return [o for o in nuove if o["chiave"] not in gia_viste]
 
 
 def normalizza_titolo(t):
@@ -271,175 +279,6 @@ def approfondisci(nuove):
     return tenute, escluse
 
 
-def testo_fit(o):
-    pezzi = []
-    if "mercato italiano" in o["ambiti"]:
-        pezzi.append("mercato italiano")
-    ambiti = [a for a in o["ambiti"] if a != "mercato italiano"]
-    if "partnership e business development" in ambiti and "business development" in ambiti:
-        ambiti.remove("business development")
-    pezzi += ambiti
-    if o["open"]:
-        pezzi.append("azienda di open innovation")
-    elif o["lista"]:
-        pezzi.append("azienda della tua lista")
-    if o.get("anni") and o["anni"] < ANNI_ALTI:
-        pezzi.append(f"esperienza richiesta bassa ({o['anni']}+ anni)")
-    return ", ".join(dict.fromkeys(pezzi)) or "nessun ambito cercato nel titolo"
-
-
-def leggibile(dubbio):
-    """I motivi del filtro, scritti per chi legge la mail."""
-    for modello, testo in [
-        (r"titolo generico .*", "titolo generico"),
-        (r"mercato italiano ma vendita diretta .*", "vendita diretta, contatti a freddo: ripiego"),
-        (r"customer success: .*", "il titolo non dice quale mercato segue"),
-        (r".*: verificare contenuto e livello", "contenuto e livello da verificare"),
-        (r"«(.+)»: verificare il livello", r"livello forse alto («\1»)"),
-        (r"pubblicata il (\d{4})-(\d\d)-(\d\d).*", r"pubblicata il \3/\2/\1, forse vecchia"),
-    ]:
-        if re.fullmatch(modello, dubbio):
-            return re.sub(modello, testo, dubbio, count=1)
-    return dubbio
-
-
-PRIORITA = {"innovation consulting", "spazio", "energia", "bandi e fondi", "open innovation e startup"}
-
-
-def ordine(o):
-    """Prima i settori dell'obiettivo e il mercato italiano; in fondo vendita diretta e testi non letti."""
-    vendita = any("vendita diretta" in d for d in o["dubbi"])
-    return (vendita, not o.get("letto"), not (o["open"] or PRIORITA & set(o["ambiti"])),
-            "mercato italiano" not in o["ambiti"], (o.get("anni") or 0) >= ANNI_ALTI, len(o["dubbi"]),
-            nl.eta_giorni(o.get("data")) or 0)
-
-
-def testo_debole(o):
-    pezzi = []
-    if o.get("anni") and o["anni"] >= ANNI_ALTI:
-        pezzi.append(f"chiede {o['anni']}+ anni di esperienza")
-    if o["sezione"] == "ripiego":
-        pezzi.append("non è a Parigi")
-    pezzi += [leggibile(d) for d in o["dubbi"] if not d.startswith("sede vicina")]
-    if not o.get("letto"):
-        pezzi.append("descrizione non leggibile in automatico: lingua ed esperienza da controllare")
-    elif not o.get("anni"):
-        pezzi.append("anni di esperienza non indicati")
-    return "; ".join(dict.fromkeys(pezzi)) or "nessuno rilevato dal testo"
-
-
-def testo_lingua(o):
-    if o.get("lingua") is None:
-        return "non verificata"
-    if not o["lingua"]:
-        return "nessun requisito scritto nell'annuncio"
-    return " / ".join(f"«{f}»" for f in o["lingua"])
-
-
-# ------------------------------------------------------------
-#  Email (stile della Big4 Jobs)
-# ------------------------------------------------------------
-
-def conta(n):
-    return f"{n} nuova offerta" if n == 1 else f"{n} nuove offerte"
-
-
-def oggetto(offerte):
-    principali = [o for o in offerte if o["sezione"] != "dubbie"]
-    par = sum(o["sezione"] == "parigi" for o in principali)
-    data = f"{adesso():%d/%m/%Y}"
-    if not principali:
-        return f"🎯 Lavoro a Parigi {data} — nessuna offerta nuova"
-    return f"🎯 Lavoro a Parigi {data} — {conta(len(principali))}" + ("" if par == len(principali) else f" ({par} a Parigi)")
-
-
-def genera_html(offerte, stat):
-    esc = html_lib.escape
-    sans = "font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;"
-    serif = "font-family:Georgia,'Times New Roman',serif;"
-    ink, grigio, chiaro, linea, accento = "#111827", "#6b7280", "#9ca3af", "#e5e7eb", "#0E6B6F"
-    d = adesso()
-    oggi = f"{GIORNI[d.weekday()]} {d.day} {MESI[d.month - 1]} {d.year}"
-    gruppi = {s: [o for o in offerte if o["sezione"] == s] for s, _ in SEZIONI}
-    principali = len(gruppi["parigi"]) + len(gruppi["ripiego"])
-    titolo = f"{conta(principali)} oggi" if principali else "Nessuna offerta nuova oggi"
-
-    def riga(nome, testo):
-        return (f'<div style="margin-top:4px;{sans}font-size:13px;line-height:1.5;color:{grigio};">'
-                f'<strong style="color:{ink};font-weight:600;">{nome}:</strong> {esc(testo)}</div>')
-
-    corpo, numero = "", 0
-    for s, nome in SEZIONI:
-        if not gruppi[s]:
-            continue
-        voci = ""
-        for o in sorted(gruppi[s], key=ordine):
-            url = esc(o["url"] or "#")
-            if s == "dubbie":
-                motivo = (f"chiede {o['anni']}+ anni" if (o.get("anni") or 0) >= ANNI_TROPPI
-                          else "altra area" if any(" ma area «" in x for x in o["dubbi"]) else "titolo generico")
-                voci += (f'<tr><td style="padding:6px 0;{sans}font-size:13px;line-height:1.5;color:{grigio};">'
-                         f'<a href="{url}" style="color:{ink};">{esc(o["titolo"])}</a> · {esc(o["azienda"])} · '
-                         f'{motivo}</td></tr>')
-                continue
-            numero += 1
-            quando = nl._quando(o.get("data"))
-            meta = [f'<strong style="color:{ink};font-weight:600;">{esc(o["azienda"])}</strong>', esc(sede_breve(o["sede"]))]
-            if quando:
-                meta.append(f'<span style="color:#047857;font-weight:600;">{quando}</span>'
-                            if quando in ("oggi", "ieri") else esc(quando))
-            voci += f"""
-          <tr><td style="padding:16px 0;border-bottom:1px solid {linea};">
-            <a href="{url}" style="{serif}font-size:18px;line-height:1.35;color:{ink};
-               text-decoration:none;">{numero}. {esc(o['titolo'])}</a>
-            <div style="margin-top:4px;{sans}font-size:13px;line-height:1.6;color:{grigio};">
-              {' &nbsp;·&nbsp; '.join(m for m in meta if m)}</div>
-            {riga("Lingua", testo_lingua(o))}{riga("Perché sì", testo_fit(o))}{riga("Punto debole", testo_debole(o))}
-            <div style="margin-top:6px;{sans}font-size:13px;"><a href="{url}" style="color:{ink};font-weight:600;">
-              Apri l'annuncio&nbsp;→</a></div>
-          </td></tr>"""
-        corpo += f"""
-      <tr><td style="padding:28px 32px 0;">
-        <div style="{sans}font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
-                    color:{ink};">{esc(nome)} <span style="color:{chiaro};font-weight:400;">· {len(gruppi[s])}</span></div>
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">{voci}</table>
-      </td></tr>"""
-    if not principali:
-        corpo = f"""
-      <tr><td style="padding:16px 32px 0;{sans}font-size:15px;line-height:1.6;color:{grigio};">
-        {stat['letti']} annunci letti: nessuno di quelli nuovi supera il filtro.</td></tr>""" + corpo
-
-    note = []
-    if stat["escluse"]:
-        note.append(f"Escluse dopo la lettura del testo: {stat['escluse']} (francese o altra lingua non parlata).")
-    if stat["problemi"]:
-        nomi = stat["problemi"]
-        note.append(f"Fonti non lette oggi: {len(nomi)} ({', '.join(nomi[:12])}{'…' if len(nomi) > 12 else ''}).")
-    if stat.get("linkedin"):
-        note.append(f"LinkedIn non letto oggi: {stat['linkedin']}.")
-    note.append("Welcome to the Jungle blocca la lettura automatica: non è coperta.")
-    note.append("«Perché sì» e «Punto debole» sono dedotti da titolo e testo con regole automatiche.")
-    return f"""<!DOCTYPE html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light"><title>{esc(titolo)}</title></head>
-<body style="margin:0;padding:0;background:#ffffff;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff">
-  <tr><td align="center" style="padding:16px 0 32px;">
-    <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;">
-      <tr><td style="padding:24px 32px 20px;border-bottom:2px solid {ink};">
-        <div style="{sans}font-size:12px;font-weight:700;letter-spacing:3px;color:{accento};">LAVORO A PARIGI</div>
-        <div style="margin-top:2px;{sans}font-size:12px;color:{grigio};">{oggi}</div>
-        <div style="margin-top:18px;{serif}font-size:32px;line-height:1.15;color:{ink};">{titolo}</div>
-      </td></tr>{corpo}
-      <tr><td style="padding:36px 32px 0;"><div style="border-top:1px solid {linea};padding-top:14px;{sans}
-          font-size:11px;line-height:1.6;color:{chiaro};">
-        {stat['letti']} annunci letti: {stat['letti_lista']} dalle aziende della lista, {stat['letti_parigi']}
-        da altre aziende a Parigi{f", {stat['letti_linkedin']} da LinkedIn" if stat.get('letti_linkedin') else ""}.<br>{'<br>'.join(esc(n) for n in note)}</div></td></tr>
-    </table>
-  </td></tr>
-</table></body></html>"""
-
-
 # ------------------------------------------------------------
 #  Main
 # ------------------------------------------------------------
@@ -469,24 +308,25 @@ def main():
     lista, altre = candidate_target(aziende, risultati), candidate_parigi(parigi)
     # In fondo: a parità di annuncio vince il link dell'azienda, non quello di LinkedIn
     da_linkedin, errore_linkedin = linkedin.leggi()
-    social = candidate_parigi({"offerte": da_linkedin or []})
+    social = candidate_parigi({"offerte": in_attesa() + (da_linkedin or [])})
     for aid, f, offerte, err in risultati:
         print(f"   {aziende[aid]['n'][:40]:40s} {tf.chiave_fonte(f)[:45]:45s} "
               + (f"❌ {err}" if err else f"{len(offerte)} offerte"))
 
-    viste = dict(seen.get("proposte") or {})
+    # L'anteprima parte da zero, altrimenti dopo l'invio del giorno sarebbe sempre vuota
+    viste = {} if anteprima else dict(seen.get("proposte") or {})
     nuove, escluse = approfondisci(scegli(lista + altre + social, filtro, viste, oggi))
     for o, motivo in escluse:
         print(f"   ✂️  {o['azienda'][:30]} · {o['titolo'][:60]} → {motivo}")
     for o in nuove:
-        print(f"   • [{o['sezione']}] {o['azienda']} | {o['titolo']} | {o['sede']} | {testo_lingua(o)} | "
-              f"{testo_debole(o)} | {o['url']}")
+        print(f"   • [{o['sezione']}] {o['azienda']} | {o['titolo']} | {o['sede']} | {mail.testo_lingua(o)} | "
+              f"{mail.testo_debole(o)} | {o['url']}")
         if o["letto"] and not o["anni"] and o["frasi_anni"]:
             print(f"       anni citati ma non riconosciuti come requisito: {o['frasi_anni'][:3]}")
 
     errori = [aziende[r[0]]["n"] for r in risultati if r[3]]
     lette_lista = sum(len(r[2] or []) for r in risultati)
-    stat = {"letti": lette_lista + len(altre) + len(social), "letti_linkedin": len(social),
+    stat = {"letti": lette_lista + len(altre) + len(social), "letti_linkedin": len(da_linkedin or []),
             "linkedin": errore_linkedin, "letti_lista": lette_lista, "letti_parigi": len(altre),
             "escluse": len(escluse), "problemi": list(dict.fromkeys(list(parigi["errori"]) + errori))}
     # Rete caduta: "nessuna offerta nuova" sarebbe falso, quindi la run fallisce senza inviare
@@ -495,16 +335,24 @@ def main():
           f"{len(stat['problemi'])} fonti non lette · Parigi: {parigi['conteggi']} {parigi['errori']} · "
           f"LinkedIn: {'saltato, manca APIFY_TOKEN' if da_linkedin is None else errore_linkedin or len(social)}")
 
-    html = genera_html(nuove, stat)
+    html = mail.genera_html(nuove, stat)
     if anteprima:
+        # Seconda esecuzione sugli stessi annunci e confronto con le mail già partite
+        ripetuti = scegli(lista + altre + social, filtro, dict(viste), oggi)
+        dopo_invio = scegli(lista + altre + social, filtro, dict(seen.get("proposte") or {}), oggi)
+        print(f"🔁 Seconda esecuzione: {len(ripetuti)} ripetuti · nuovi rispetto alle mail già inviate: {len(dopo_invio)}")
+        for o in dopo_invio:
+            print(f"   🆕 {o['azienda']} | {o['titolo']} | {o['url']}")
         with open(ANTEPRIMA_FILE, "w", encoding="utf-8") as f:
             f.write(html)
-        print(f"📝 {ANTEPRIMA_FILE} · oggetto: {oggetto(nuove)}")
+        with open(ANTEPRIMA_FILE.replace(".html", ".json"), "w", encoding="utf-8") as f:
+            json.dump({"offerte": nuove, "stat": stat}, f, ensure_ascii=False)
+        print(f"📝 {ANTEPRIMA_FILE} · oggetto: {mail.oggetto(nuove)}")
         return
     if rete_ko and not nuove:
         print("❌ Run FALLITA: troppe fonti non raggiungibili, mail non inviata")
         sys.exit(1)
-    stato = nl.invia_email(html, oggetto(nuove))
+    stato = nl.invia_email(html, mail.oggetto(nuove), mail.NOME)
     if stato != "ok":
         print(f"❌ Run FALLITA: invio email: {stato}. Storico non aggiornato, si riprova alla prossima run")
         sys.exit(1)
@@ -518,6 +366,9 @@ def main():
         tf.chiave_fonte(f): (len(x) if x is not None else None) for _, f, x, _ in risultati}})
     seen["ultima_run"] = seen["ultimo_invio"] = oggi
     nl.salva_seen(seen)
+    if os.path.exists(IN_ATTESA_FILE):
+        with open(IN_ATTESA_FILE, "w", encoding="utf-8") as f:
+            f.write("[]\n")
     print(f"💾 Storico salvato ({len(seen['proposte'])} offerte proposte)")
 
 

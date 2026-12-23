@@ -71,9 +71,10 @@ def prova(massimo):
         raise SystemExit("❌ Manca il secret APIFY_TOKEN")
     print(f"🔗 {len(offerte)} annunci · errore: {errore or 'nessuno'}")
     import giornaliera as g
+    import mail
     scelte = g.scegli(g.candidate_parigi({"offerte": offerte}), g.carica_filtro(), {}, f"{g.adesso():%Y-%m-%d}")
     tenute, escluse = g.approfondisci(scelte)
-    esito = {o["url"]: f"✅ {o['sezione']} · {g.testo_lingua(o)} · {g.testo_debole(o)}" for o in tenute}
+    esito = {o["url"]: f"✅ {o['sezione']} · {mail.testo_lingua(o)} · {mail.testo_debole(o)}" for o in tenute}
     esito.update({o["url"]: f"✂️ {motivo}" for o, motivo in escluse})
     for o in offerte:
         print(f"   • {o['titolo']} | {o['azienda']} | {o['location']} | {o['data']} | {o['url']}\n"
