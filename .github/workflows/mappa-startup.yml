@@ -6,7 +6,7 @@ on:
   schedule:
     - cron: "41 2 5 * *"
   push:
-    branches: [claude/promettenti]
+    branches: [main]
     paths: [mappa/elenchi_startup.py, .github/workflows/mappa-startup.yml]
   workflow_dispatch:
 
