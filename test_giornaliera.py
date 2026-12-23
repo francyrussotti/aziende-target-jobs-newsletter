@@ -367,6 +367,14 @@ class TestPromettenti(unittest.TestCase):
         self.assertEqual([(x["azienda"], x["url"], x["location"]) for x in offerte], [("Delta", "u1", "Massy, France, Paris")])
         self.assertEqual((mancate, lette), (["Rotta"], 1))
 
+    def test_link_workable(self):
+        from mappa import leggi_bacheche as lb
+        o = {"titolo": "Consultant", "location": "Paris", "paese": "FR", "url": "https://apply.workable.com/j/AB12", "data": ""}
+        elenco = [{"id": "AZ-000001", "nome": "Homa", "bacheche": [{"ats": "workable", "slug": "homa-games"}]}]
+        with mock.patch.object(g.promettenti, "elenco", return_value=elenco), \
+                mock.patch.object(lb, "annunci_aperti", return_value=[o]):
+            self.assertEqual(g.promettenti.leggi()[0][0]["url"], "https://apply.workable.com/homa-games/j/AB12")
+
     def test_valido(self):
         v = lambda titolo, data="2026-12-01": g.promettenti.valido(titolo, data, "2026-12-23")
         self.assertTrue(v("Business Developer"))
