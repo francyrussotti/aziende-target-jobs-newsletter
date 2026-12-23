@@ -159,7 +159,7 @@ class TestEmail(unittest.TestCase):
         self.assertEqual(mail.oggetto([o]), f"{mail.NOME}: 1 annuncio nuovo (Acme)")
 
     def test_ordine_e_motivi(self):
-        base = {**offerta("X"), "anni": None, "letto": True, "dubbi": []}
+        base = {**offerta("X"), "anni": None, "letto": True, "lingua": [], "dubbi": []}
         bdr = {**base, "titolo": "BDR", "ambiti": ["mercato italiano"], "dubbi": ["mercato italiano ma vendita diretta («bdr»): ripiego"]}
         spazio = {**base, "titolo": "Consultant", "ambiti": ["spazio"]}
         am = {**base, "titolo": "AM", "ambiti": ["mercato italiano"]}
@@ -179,6 +179,8 @@ class TestEmail(unittest.TestCase):
              ("Italiano e inglese, francese gradito", False)),
             (["You are fully fluent in English (French would be a plus)"], ("Inglese, francese gradito", False)),
             (["Fluent in English, and professional French preferred"], ("Inglese, francese gradito", False)),
+            (["Being an advanced English speaker is a must, and if you speak Spanish, French, Italian, or Portuguese, it will be a plus."],
+             ("Inglese", False)),
             (["French lessons offered"], ("Lingua da verificare", True)),
         ]:
             self.assertEqual(mail.lingua_breve({"lingua": frasi}), atteso, frasi)

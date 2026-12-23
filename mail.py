@@ -55,7 +55,7 @@ _LINGUE = [("italiano", r"italian[oa]?|italien"), ("inglese", r"english|anglais|
            ("tedesco", r"german|allemand|tedesco"), ("portoghese", r"portuguese"), ("olandese", r"dutch")]
 _LINGUE = [(n, re.compile(rf"(?i)\b(?:{r})\b")) for n, r in _LINGUE]
 RE_GRADITA = re.compile(r"(?i)\b(plus|bonus|asset|advantage\w*|prefer\w*|nice[- ]to[- ]have|appreciated|ideally|"
-                        r"desirable|optional|helpful|welcome)\b")
+                        r"desirable|optional|helpful|welcome|if you (?:also )?speak)\b")
 RE_CHIESTA = re.compile(r"(?i)\b(fluen\w*|nativ\w*|bilingu\w*|proficien\w*|professional|essential|required|mandatory|"
                         r"must|excellent|speaker|speak|c1|c2|b2|madrelingua)\b")
 RE_NON_REQUISITO = re.compile(r"(?i)\b(lessons?|courses?|classes|learning support)\b")
@@ -154,9 +154,9 @@ PRIORITA = {"innovation consulting", "spazio", "energia", "bandi e fondi", "open
 
 
 def ordine(o):
-    """Prima i settori dell'obiettivo e il mercato italiano; in fondo vendita diretta e testi non letti."""
+    """Prima chi ha la lingua chiara, poi i settori dell'obiettivo e il mercato italiano; in fondo vendita diretta e testi non letti."""
     vendita = any("vendita diretta" in d for d in o["dubbi"])
-    return (vendita, not o.get("letto"), not (o["open"] or PRIORITA & set(o["ambiti"])),
+    return (vendita, not o.get("letto"), lingua_breve(o)[1], not (o["open"] or PRIORITA & set(o["ambiti"])),
             "mercato italiano" not in o["ambiti"], (o.get("anni") or 0) >= ANNI_ALTI, len(o["dubbi"]),
             nl.eta_giorni(o.get("data")) or 0)
 
@@ -206,7 +206,7 @@ def _etichetta(testo, attenzione):
 
 
 def _riga(nome, testo):
-    return (f'<tr><td valign="top" width="52" style="padding:3px 0;{SANS}font-size:15px;line-height:21px;font-weight:700;'
+    return (f'<tr><td valign="top" width="64" style="padding:3px 0;{SANS}font-size:15px;line-height:21px;font-weight:700;'
             f'color:{INK};">{nome}</td><td valign="top" style="padding:3px 0;{SANS}font-size:15px;line-height:21px;'
             f'color:{GRIGIO};">{html_lib.escape(testo[:1].upper() + testo[1:])}</td></tr>')
 
@@ -226,7 +226,7 @@ def _scheda(numero, o):
         <div style="{SANS}font-size:14px;line-height:20px;color:{GRIGIO};"><strong style="color:{INK};">{esc(azienda_breve(o['azienda']))}</strong> · {_meta(o)}</div>
         <div style="padding:4px 0 10px;"><a href="{url}" style="{SERIF}font-size:22px;line-height:27px;font-weight:700;color:{INK};text-decoration:none;">{numero}. {esc(titolo_breve(o['titolo']))}</a></div>
         {_etichetta(*lingua_breve(o))}
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:10px 0 14px;">{_riga("Sì", testo_fit(o))}{_riga("Ma", testo_debole(o, 2))}</table>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:10px 0 14px;">{_riga("Pro", testo_fit(o))}{_riga("Contro", testo_debole(o, 2))}</table>
         <a href="{url}" style="display:inline-block;padding:11px 18px;border-radius:6px;background:{BLU};color:#ffffff;{SANS}font-size:15px;line-height:20px;font-weight:700;text-decoration:none;">Apri l'annuncio</a>
       </td></tr>
     </table>
@@ -240,7 +240,7 @@ def _compatta(numero, o):
     <a href="{esc(o['url'] or '#')}" style="{SANS}font-size:16px;line-height:22px;font-weight:700;color:{BLU};text-decoration:underline;">{numero}. {esc(titolo_breve(o['titolo']))}</a>
     <div style="{SANS}font-size:14px;line-height:20px;color:{GRIGIO};padding:2px 0 7px;"><strong style="color:{INK};">{esc(azienda_breve(o['azienda']))}</strong> · {_meta(o)}</div>
     {_etichetta(*lingua_breve(o))}
-    <div style="{SANS}font-size:14px;line-height:20px;color:{GRIGIO};padding-top:7px;"><strong style="color:{INK};">Sì:</strong> {esc(testo_fit(o))}. <strong style="color:{INK};">Ma:</strong> {esc(testo_debole(o, 2))}.</div>
+    <div style="{SANS}font-size:14px;line-height:20px;color:{GRIGIO};padding-top:7px;"><strong style="color:{INK};">Pro:</strong> {esc(testo_fit(o))}. <strong style="color:{INK};">Contro:</strong> {esc(testo_debole(o, 2))}.</div>
   </td></tr>"""
 
 

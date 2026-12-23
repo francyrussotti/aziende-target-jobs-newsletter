@@ -271,6 +271,8 @@ def approfondisci(nuove):
         o["anni"] = anni_richiesti(testo)
         titolo = o["titolo"].lower()[:25]      # il titolo ripetuto non è un requisito
         o["lingua"] = [f for f in requisito_lingua(testo, 4) if titolo not in f.lower()][:2] if letto else None
+        if o.get("lingua_letta"):         # citazione già verificata a mano (dati/in_attesa.json)
+            o["lingua"], letto = o["lingua_letta"], True
         o["letto"] = letto
         o["frasi_anni"] = [f.strip()[:140] for f in lingue._frasi(testo) if re.search(r"(?i)\byears?\b", f)]
         if o["anni"] and o["anni"] >= ANNI_TROPPI and o["sezione"] != "dubbie":
