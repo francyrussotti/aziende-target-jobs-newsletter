@@ -25,6 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
 import date_annunci
+import dettagli
 import fonti as tf
 import lingue
 import linkedin
@@ -252,9 +253,14 @@ def approfondisci(nuove, quota=None):
     """Legge le descrizioni: toglie chi chiede il francese o una lingua non parlata, sposta
     tra le poco probabili chi chiede troppa esperienza. → (tenute, escluse)"""
     def leggi(o):
-        if not o.get("testo") and not o.get("lingua_letta"):
+        if not o.get("testo") and "linkedin.com" not in o["url"]:
             o.pop("testo", None)
             o["testo"] = tf.descrizione(o)
+        elif ".teamtailor.com" in o["url"]:       # il contratto sta solo nella pagina, non nell'elenco
+            pagina = {"url": o["url"]}
+            tf.descrizione(pagina)
+            if pagina.get("contratto"):
+                o["contratto"] = pagina["contratto"]
 
     with ThreadPoolExecutor(max_workers=6) as ex:
         list(ex.map(leggi, nuove))
@@ -269,6 +275,7 @@ def approfondisci(nuove, quota=None):
             escluse.append((o, motivo or f"francese richiesto {f'«{frase}»' if frase else ''}".strip()))
             continue
         o["anni"] = anni_richiesti(testo)
+        o["dettagli"] = dettagli.estrai(o, testo)
         titolo = o["titolo"].lower()[:25]      # il titolo ripetuto non è un requisito
         o["lingua"] = [f for f in requisito_lingua(testo, 4) if titolo not in f.lower()][:2] if letto else None
         if o.get("lingua_letta"):         # citazione già verificata a mano (dati/in_attesa.json)

@@ -267,21 +267,44 @@ SCURO = """<style>@media (prefers-color-scheme:dark){
 
 
 def _annuncio(o):
+    """Che azienda è, che cosa si fa, che cosa chiedono, a quali condizioni. Le frasi dell'annuncio
+    restano in lingua originale; ciò che l'annuncio non dice non compare."""
     esc = html_lib.escape
-    url, (lingua, incerta) = esc(o["url"] or "#"), lingua_breve(o)
-    if not incerta:
-        lingua = "Lingua: " + lingua[0].lower() + lingua[1:]
+    d = o.get("dettagli") or {}
     riga = f"{FONT}font-size:16px;line-height:23px;"
-    if o.get("anni"):
-        lingua += "<br>Esperienza: almeno " + ("1 anno" if o["anni"] == 1 else f"{o['anni']} anni")
     dove = "" if sede_breve(o) == "Parigi" else f" · {esc(sede_breve(o))}"
-    aperto = "" if not o.get("lingua_letta") else " Controlla che sia ancora aperto."
+
+    def blocco(nome, voci):
+        if not voci:
+            return ""
+        punti = "".join(f'<tr><td class="testo" valign="top" style="{riga}color:#1c2430;padding-right:8px;">•</td>'
+                        f'<td class="testo" style="{riga}color:#1c2430;padding-bottom:4px;">{esc(v)}</td></tr>' for v in voci)
+        return (f'<div class="testo" style="{riga}color:#1c2430;font-weight:600;padding-top:10px;">{nome}</div>'
+                f'<table role="presentation" cellpadding="0" cellspacing="0">{punti}</table>')
+
+    chi = ". ".join(x for x in ("Startup" if o.get("startup") else "",
+                                (d.get("persone") or "")[:1].upper() + (d.get("persone") or "")[1:]) if x)
+    intro = " ".join(x for x in (d.get("azienda") or "", chi + "." if chi else "") if x)
+    if not d.get("compiti"):
+        intro = " ".join(x for x in (intro, cosa(o)) if x)
+    if not d:
+        intro += " Il testo non è leggibile in automatico: compiti e requisiti sono nel link."
+    if o.get("lingua_letta") and not d:
+        intro += " Controlla che sia ancora aperto."
+
+    lingua, incerta = lingua_breve(o)
+    fatti = [lingua if incerta else "Lingua: " + lingua[0].lower() + lingua[1:]]
+    if o.get("anni") and not any(re.search(rf"\b{o['anni']}\b", r) for r in d.get("requisiti") or []):
+        fatti.append("Esperienza: almeno " + ("1 anno" if o["anni"] == 1 else f"{o['anni']} anni"))
+    if d.get("condizioni"):
+        fatti.append("Condizioni: " + ", ".join(d["condizioni"]))
     return f"""
-  <tr><td class="linea" style="padding:20px 0;border-top:1px solid #d9dde3;">
-    <a href="{url}" class="link" style="{FONT}font-size:19px;line-height:25px;font-weight:700;color:#1a4fc4;text-decoration:none;">{esc(titolo_breve(o['titolo']))}</a>
+  <tr><td class="linea" style="padding:22px 0;border-top:1px solid #d9dde3;">
+    <a href="{esc(o['url'] or '#')}" class="link" style="{FONT}font-size:19px;line-height:25px;font-weight:700;color:#1a4fc4;text-decoration:none;">{esc(titolo_breve(o['titolo']))}</a>
     <div class="testo" style="{riga}color:#1c2430;font-weight:600;padding-top:3px;">{esc(azienda_breve(o['azienda']))}{dove}</div>
-    <div class="testo" style="{riga}color:#1c2430;padding-top:8px;">{esc(cosa(o) + aperto)}</div>
-    <div class="testo" style="{riga}color:#1c2430;">{lingua}</div>
+    <div class="testo" style="{riga}color:#1c2430;padding-top:6px;">{esc(intro.strip())}</div>
+    {blocco("Cosa si fa", d.get("compiti"))}{blocco("Cosa chiedono", d.get("requisiti"))}
+    <div class="testo" style="{riga}color:#1c2430;padding-top:10px;">{"<br>".join(esc(f) for f in fatti)}</div>
     <div class="grigio" style="{riga}color:#5a6472;">{quando(o).capitalize()}</div>
   </td></tr>"""
 

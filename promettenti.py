@@ -86,7 +86,7 @@ def leggi():
                     # Workable: stesso link usato dalle altre fonti, altrimenti l'annuncio torna due volte
                     if ats == "workable":
                         o = {**o, "url": o["url"].replace("apply.workable.com/j/", f"apply.workable.com/{slug}/j/")}
-                    offerte.append({**o, "location": sede, "azienda": a["nome"], "azienda_id": a["id"],
+                    offerte.append({**o, "location": sede, "azienda": a["nome"], "azienda_id": a["id"], "startup": a.get("startup") == "sì",
                                     "fonte": "Mappa di Parigi"})
         return offerte, mancate, len(aziende) - len(mancate)
 

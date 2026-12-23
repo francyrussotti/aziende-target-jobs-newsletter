@@ -13,6 +13,7 @@ Ogni lettore restituisce una lista di offerte nel formato comune:
 e solleva FonteErrore se la fonte non risponde (≠ "0 offerte").
 """
 import html as html_lib
+import json
 import re
 import threading
 import unicodedata
@@ -96,8 +97,8 @@ def _iso(valore):
     return m.group(1) if m else ""
 
 
-def _offerta(titolo, url, location="", paese="", remoto=False, data="", testo=None, dettaglio=""):
-    """testo = descrizione dell'annuncio (per il filtro lingua), se il portale la dà
+def _offerta(titolo, url, location="", paese="", remoto=False, data="", testo=None, dettaglio="", contratto="", modo=""):
+    """contratto e modo (ufficio, casa) come li scrive il portale: li traduce dettagli.py. testo = descrizione dell'annuncio (per il filtro lingua), se il portale la dà
     già nell'elenco; dettaglio = indirizzo API da cui leggerla (Workday, SmartRecruiters)."""
     o = {"titolo": re.sub(r"\s+", " ", str(titolo or "")).strip(),
          "location": re.sub(r"\s+", " ", str(location or "")).strip(),
@@ -107,6 +108,10 @@ def _offerta(titolo, url, location="", paese="", remoto=False, data="", testo=No
         o["testo"] = _testo(testo)
     if dettaglio:
         o["dettaglio"] = dettaglio
+    if contratto:
+        o["contratto"] = str(contratto)
+    if modo:
+        o["modo"] = str(modo)
     return o
 
 
@@ -139,9 +144,13 @@ def lever(slug, eu=False, **_):
         testo = "\n".join([j.get("descriptionPlain") or ""]
                           + [f"{x.get('text', '')}\n{x.get('content', '')}" for x in j.get("lists") or []]
                           + [j.get("additionalPlain") or ""])
+        paga = j.get("salaryRange") or {}
+        if paga.get("min") and paga.get("max") and "year" in str(paga.get("interval")):
+            testo = f"Salary: {paga['min']:.0f} - {paga['max']:.0f} {paga.get('currency', '')}\n{testo}"
         out.append(_offerta(j.get("text"), j.get("hostedUrl"),
                             " / ".join(x for x in luoghi if x), j.get("country"),
-                            j.get("workplaceType") == "remote", _iso(j.get("createdAt")), testo))
+                            j.get("workplaceType") == "remote", _iso(j.get("createdAt")), testo,
+                            contratto=cat.get("commitment"), modo=j.get("workplaceType")))
     return out
 
 
@@ -161,7 +170,7 @@ def workable(slug, **_):
         loc = " / ".join(", ".join(x for x in (l.get("city"), l.get("country")) if x) for l in luoghi)
         paese = (luoghi[0].get("countryCode") or "") if luoghi else ""
         url = j.get("url") or (f"https://apply.workable.com/j/{j['shortcode']}" if j.get("shortcode") else "")
-        testo = " ".join(j.get(k) or "" for k in ("description", "requirements", "benefits")) or None
+        testo = "\n".join(f"{t}\n{j[k]}" for k, t in (("description", ""), ("requirements", "Requirements"), ("benefits", "Benefits")) if j.get(k)) or None
         out.append(_offerta(j.get("title"), url, loc, paese, j.get("telecommuting"),
                             _iso(j.get("published_on") or j.get("created_at")), testo))
     return out
@@ -177,7 +186,7 @@ def smartrecruiters(slug, **_):
             l = j.get("location") or {}
             loc = l.get("fullLocation") or ", ".join(x for x in (l.get("city"), l.get("country")) if x)
             out.append(_offerta(j.get("name"), f"https://jobs.smartrecruiters.com/{slug}/{j.get('id')}",
-                                loc, l.get("country"), l.get("remote"), _iso(j.get("releasedDate")),
+                                loc, l.get("country"), l.get("remote"), _iso(j.get("releasedDate")), modo="hybrid" if l.get("hybrid") else "",
                                 dettaglio=f"https://api.smartrecruiters.com/v1/companies/{slug}/postings/{j.get('id')}"))
         offset += 100
         if not pagina or offset >= (dati.get("totalFound") or 0):
@@ -193,7 +202,7 @@ def ashby(slug, **_):
         paese = ((j.get("address") or {}).get("postalAddress") or {}).get("addressCountry", "")
         out.append(_offerta(j.get("title"), j.get("jobUrl"), " / ".join(x for x in luoghi if x),
                             paese if len(paese) == 2 else "", j.get("isRemote"),
-                            _iso(j.get("publishedAt")), j.get("descriptionPlain") or j.get("descriptionHtml")))
+                            _iso(j.get("publishedAt")), j.get("descriptionPlain") or j.get("descriptionHtml"), modo=j.get("workplaceType")))
     return out
 
 
@@ -206,7 +215,8 @@ def recruitee(slug, **_):
         out.append(_offerta(j.get("title"), j.get("careers_url"),
                             j.get("location") or ", ".join(x for x in (j.get("city"), j.get("country")) if x),
                             j.get("country_code"), j.get("remote"), _iso(j.get("published_at")),
-                            f"{j.get('description') or ''}\n{j.get('requirements') or ''}"))
+                            f"{j.get('description') or ''}\n" + (f"Requirements\n{j['requirements']}" if j.get("requirements") else ""),
+                            contratto=j.get("employment_type_code"), modo="hybrid" if j.get("hybrid") else ""))
     return out
 
 
@@ -533,6 +543,19 @@ LETTORI = {"lever": lever, "greenhouse": greenhouse, "workable": workable,
            "personio": personio, "workday": workday, "wttj": wttj, "pagina": pagina}
 
 
+def scheda_annuncio(html):
+    """La scheda JobPosting (schema.org) della pagina, {} se manca."""
+    for blocco in re.findall(r"(?is)<script[^>]*ld\+json[^>]*>(.*?)</script>", html):
+        try:
+            dati = json.loads(blocco)
+        except ValueError:
+            continue
+        for d in dati if isinstance(dati, list) else [dati, *(dati.get("@graph") or [])] if isinstance(dati, dict) else []:
+            if isinstance(d, dict) and d.get("@type") == "JobPosting":
+                return d
+    return {}
+
+
 def descrizione(o: dict) -> str:
     """Descrizione dell'annuncio per il filtro lingua: quella già letta dal
     portale, altrimenti dall'API di dettaglio (Workday, SmartRecruiters) o dalla
@@ -548,6 +571,11 @@ def descrizione(o: dict) -> str:
             return _testo("\n".join((v or {}).get("text", "") for v in sezioni.values()))
         if o.get("url", "").startswith("http") and "welcometothejungle.com" not in o["url"]:
             html = _get(o["url"], rapida=True, headers={"Accept": "text/html"}).text
+            scheda = scheda_annuncio(html)
+            if scheda.get("employmentType") in ("CONTRACTOR", "INTERN"):
+                o.setdefault("contratto", {"CONTRACTOR": "contractor", "INTERN": "internship"}[scheda["employmentType"]])
+            if len(_testo(scheda.get("description"))) >= 600:     # senza menu né avvisi sui cookie
+                return _testo(scheda["description"])
             html = re.sub(r"(?is)<(script|style|nav|footer|header)[^>]*>.*?</\1>", " ", html)
             return _testo(html)
     except FonteErrore:

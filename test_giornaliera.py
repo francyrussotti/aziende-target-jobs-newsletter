@@ -10,6 +10,7 @@ import types
 import unittest
 from unittest import mock
 
+import fonti as tf
 import giornaliera as g
 import linkedin
 import mail
@@ -472,6 +473,46 @@ class TestRaccoltaParigi(unittest.TestCase):
         self.assertTrue(m.passa_filtri("Account Manager Italian Market", "Paris", italiano))
         self.assertFalse(m.passa_filtri("Senior Account Manager Italian Market", "Paris", italiano))
         self.assertFalse(m.passa_filtri("Account Manager", "Paris", "Wir suchen " * 60))
+
+
+class TestDettagli(unittest.TestCase):
+    """Dal 23/12: che azienda è, compiti, requisiti, condizioni. Solo parole dell'annuncio."""
+
+    TESTO = """Acme is a global consulting firm helping cities to save energy across Europe.
+What you'll do
+Manage European funding proposals from the first idea to the final submission.
+Coordinate partners in five countries and keep every deadline under control.
+Requirements
+Curious and proactive person with a positive attitude every day.
+2 to 4 years of experience in project management or consulting.
+Fluent English, written and spoken, with experience in reports.
+What we offer
+Total compensation: 38,000 - 45,000 EUR and 500€ stipend for your desk.
+A permanent contract and three days per week in our Paris office, in a company with over 500 employees.
+Acme is an equal opportunity employer and welcomes experience of any kind.
+""" + "Altro testo di riempimento. " * 10
+
+    def test_estrai(self):
+        import dettagli
+        d = dettagli.estrai({"azienda": "Acme SAS"}, self.TESTO)
+        self.assertIn("global consulting firm", d["azienda"])
+        self.assertEqual(d["persone"], "oltre 500 persone")
+        self.assertEqual(len(d["compiti"]), 2)
+        self.assertEqual(d["requisiti"], ["2 to 4 years of experience in project management or consulting."])
+        self.assertEqual(d["condizioni"], ["contratto a tempo indeterminato", "3 giorni a settimana in ufficio",
+                                           "stipendio dichiarato 38,000 - 45,000 EUR"])
+        for frase in [d["azienda"], *d["compiti"], *d["requisiti"]]:
+            self.assertIn(frase.rstrip("…"), self.TESTO)
+
+    def test_senza_testo_non_inventa(self):
+        import dettagli
+        self.assertEqual(dettagli.estrai({"azienda": "Acme"}, "Breve"), {})
+        self.assertEqual(dettagli.stipendio("Hybrid working and 500€ stipend, 10,000 market professionals"), "")
+
+    def test_scheda_della_pagina(self):
+        html = '<script type="application/ld+json">{"@type":"JobPosting","employmentType":"CONTRACTOR"}</script>'
+        self.assertEqual(tf.scheda_annuncio(html)["employmentType"], "CONTRACTOR")
+        self.assertEqual(tf.scheda_annuncio('<script type="application/ld+json">{rotto</script>'), {})
 
 
 if __name__ == "__main__":
