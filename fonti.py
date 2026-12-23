@@ -518,9 +518,16 @@ def _html_con_browser(url):
         with _BROWSER_LOCK, sync_playwright() as p:
             b = p.chromium.launch()
             pg = b.new_page(user_agent=HEADERS["User-Agent"])
-            pg.goto(url, timeout=45000, wait_until="domcontentloaded")
+            r = pg.goto(url, timeout=45000, wait_until="domcontentloaded")
             pg.wait_for_timeout(5000)
             html = pg.content()
+            if "welcometothejungle" in url:
+                for u in (url, url.replace("/fr/", "/en/"), url.replace("/fr/", "/en/").rsplit("/", 1)[0]):
+                    r = pg.goto(u, timeout=45000, wait_until="load")
+                    pg.wait_for_timeout(8000)
+                    link = pg.eval_on_selector_all("a[href*='/jobs/']", "e => e.map(x => x.href)")
+                    print("DIAG", u, "->", pg.url, r.status if r else None, repr(pg.title()), len(pg.content()), link[:6])
+                    print("DIAG testo", pg.inner_text("body")[:400].replace("\n", " | "))
             b.close()
             return html
     except Exception as e:
