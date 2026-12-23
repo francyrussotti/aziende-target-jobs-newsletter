@@ -102,7 +102,7 @@ def requisito_lingua(testo, quante=2):
 _FR = r"\b(?:french|fran[cç]ais|francese)\b(?!\s+(?:market|compan\w+|customers?|clients?|ecosystem|start-?ups?|law|offices?|teams?|tax|speaking customers))"
 RE_FR = re.compile(rf"(?i){_FR}")
 RE_FR_CHIESTO = re.compile(r"(?i)\b(fluen\w*|nativ\w*|bilingual|bilingue|proficien\w*|professional|essential|required|"
-                           r"mandatory|must|courant|c1|c2|b2)\b")
+                           r"mandatory|must|courant|c1|c2|b2|excellent|strong|very good|perfect|written|spoken|verbal)\b")
 RE_FR_FACOLTATIVO = re.compile(r"(?i)\b(plus|bonus|asset|advantage\w*|prefer\w*|nice[- ]to[- ]have|appreciated|ideally|"
                                r"desirable|optional|helpful|welcome|not (?:required|mandatory|necessary)|or french|french (?:and/)?or)\b")
 
@@ -111,7 +111,7 @@ def francese_obbligatorio(testo):
     """Frase che chiede il francese, "" se manca o è solo gradito. Si guarda la proposizione, non la
     frase intera: in "fluent in English and French, other languages are a plus" il "plus" è d'altro."""
     for frase in lingue._frasi(testo):
-        for parte in re.split(r"[,;:.()]", frase):
+        for parte in re.split(r"[,;:.()]| [-–—] ", frase):
             if RE_FR.search(parte) and RE_FR_CHIESTO.search(parte) and not RE_FR_FACOLTATIVO.search(parte):
                 # "Professional French, which is a plus" / "… French, preferred"
                 dopo = frase[frase.find(parte) + len(parte):][:40]
@@ -169,7 +169,7 @@ def candidate_target(aziende, risultati):
 
 # I portali dei fondi usano il nome della startup comprata: vale chi pubblica l'annuncio
 NOMI_DA_SITO = {"salesforce.com": "Salesforce", "databricks.com": "Databricks", "paloaltonetworks.com": "Palo Alto Networks",
-                "lever.co/insiderone": "Insider One", "visa.wd5.myworkdayjobs.com": "Visa"}
+                "lever.co/insiderone": "Insider One", "visa.wd5.myworkdayjobs.com": "Visa", "smartrecruiters.com/AccorCorpo": "Accor", "smartrecruiters.com/MAZARS": "Forvis Mazars"}
 
 
 def nome_vero(o):

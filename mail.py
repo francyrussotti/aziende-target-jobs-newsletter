@@ -58,7 +58,7 @@ RE_GRADITA = re.compile(r"(?i)\b(plus|bonus|asset|advantage\w*|prefer\w*|nice[- 
                         r"desirable|optional|helpful|welcome|if you (?:also )?speak)\b")
 RE_CHIESTA = re.compile(r"(?i)\b(fluen\w*|nativ\w*|bilingu\w*|proficien\w*|professional|essential|required|mandatory|"
                         r"must|excellent|speaker|speak|c1|c2|b2|madrelingua)\b")
-RE_NON_REQUISITO = re.compile(r"(?i)\b(lessons?|courses?|classes|learning support)\b")
+RE_NON_REQUISITO = re.compile(r"(?i)\b(other than|lessons?|courses?|classes|learning support)\b")
 
 
 def _elenco(nomi):
@@ -84,7 +84,7 @@ def lingua_breve(o):
     chieste = [n for n, _ in _LINGUE if n in chieste]
     gradite = [n for n, _ in _LINGUE if n in gradite and n not in chieste]
     if not chieste:
-        return ("Lingua da verificare" if incerte or not gradite else f"{_elenco(gradite)} graditi".capitalize()), True
+        return ("Lingua da verificare" if incerte or not gradite else f"{_elenco(gradite)} gradit{'o' if len(gradite) == 1 else 'i'}".capitalize()), True
     testo = _elenco(chieste).capitalize()
     if len(gradite) in (1, 2):
         testo += f", {_elenco(gradite)} gradit{'o' if len(gradite) == 1 else 'i'}"
@@ -168,10 +168,16 @@ PREFERITI = {"progetti e fondi", "bandi e fondi", "gare e offerte", "analisi di 
 PRIORITA = PREFERITI | {"innovation consulting", "spazio", "energia", "bandi e fondi", "open innovation e startup"}
 
 
+def _preferito(o):
+    """Un "Project Manager" senza altro nel titolo può essere di qualunque settore: non basta."""
+    ambiti = PREFERITI & set(o["ambiti"])
+    return bool(ambiti - {"progetti e fondi"} or (ambiti and set(o["ambiti"]) - {"progetti e fondi"}))
+
+
 def ordine(o):
     """Prima il lavoro preferito, poi i settori dell'obiettivo e il mercato italiano. I testi non letti
     e le lingue non chiare vengono dopo."""
-    return (not o.get("scelta"), not o.get("letto"), lingua_breve(o)[1], not PREFERITI & set(o["ambiti"]), not (o["open"] or PRIORITA & set(o["ambiti"])),
+    return (not o.get("scelta"), not o.get("letto"), lingua_breve(o)[1], not _preferito(o), not (o["open"] or PRIORITA & set(o["ambiti"])),
             "mercato italiano" not in o["ambiti"], (o.get("anni") or 0) >= ANNI_ALTI, len(o["dubbi"]),
             nl.eta_giorni(o.get("data")) or 0)
 
@@ -182,7 +188,7 @@ def da_guardare_prima(o):
         return True
     return bool(o["sezione"] == "parigi" and o.get("letto") and (o.get("anni") or 0) < ANNI_ALTI
                 and not any(d.startswith("pubblicata il") or " ma area «" in d for d in o["dubbi"])
-                and (o["open"] or (PRIORITA | {"mercato italiano", "partnership e business development"}) & set(o["ambiti"])))
+                and (o["open"] or _preferito(o) or (PRIORITA - PREFERITI | {"mercato italiano", "partnership e business development"}) & set(o["ambiti"])))
 
 
 def _per_data(offerte):

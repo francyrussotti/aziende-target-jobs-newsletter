@@ -60,6 +60,13 @@ class TestDescrizione(unittest.TestCase):
             ("Fluency in English and French are essential, other languages would be advantages for example Spanish", True),
             ("You’re fluent in English and French, other languages are a plus.", True),
             ("Native or bilingual level fluency French business-level English proficiency.", True),
+            ("You are fluent both French and English - another European language is a strong plus", True),
+            ("Strong written and verbal communication skills in both French and English", True),
+            ("MUST HAVE: Excellent communication skills, verbal & written in French & and English.", True),
+            ("with fluent English (essential, as much of our work is in English) and very good French fluency", True),
+            ("French is a strong plus for our partner base.", False),
+            ("Excellent oral and written communication skills in English (mandatory) and French (nice-to-have)", False),
+            ("Professional proficiency in an additional language relevant to the markets covered, particularly French or Spanish .", False),
             ("Fluent English, and professional French preferred.", False),
             ("professional French strongly preferred (a significant share of our base is French-speaking).", False),
             ("Being an advanced English speaker is a must, and if you speak Spanish, French, Italian, or Portuguese, it will be a plus.", False),
@@ -181,7 +188,7 @@ class TestEmail(unittest.TestCase):
         base = {**offerta("X"), "anni": None, "letto": True, "lingua": [], "dubbi": []}
         spazio = {**base, "titolo": "Consultant", "ambiti": ["spazio"]}
         am = {**base, "titolo": "AM", "ambiti": ["mercato italiano"]}
-        progetti = {**base, "titolo": "PM", "ambiti": ["progetti e fondi"]}
+        progetti = {**base, "titolo": "PM", "ambiti": ["bandi e fondi"]}
         self.assertEqual([o["titolo"] for o in sorted([am, spazio, progetti], key=mail.ordine)], ["PM", "Consultant", "AM"])
         self.assertEqual(mail.leggibile("pubblicata il 2026-10-12: annuncio vecchio?"), "annuncio vecchio")
         self.assertEqual(mail.leggibile("«enterprise»: verificare il livello"), "livello forse alto")
