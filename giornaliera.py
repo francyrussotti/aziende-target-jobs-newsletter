@@ -99,6 +99,28 @@ def requisito_lingua(testo, quante=2):
     return citate
 
 
+_FR = r"\b(?:french|fran[cç]ais|francese)\b(?!\s+(?:market|compan\w+|customers?|clients?|ecosystem|start-?ups?|law|offices?|teams?|tax|speaking customers))"
+RE_FR = re.compile(rf"(?i){_FR}")
+RE_FR_CHIESTO = re.compile(r"(?i)\b(fluen\w*|nativ\w*|bilingual|bilingue|proficien\w*|professional|essential|required|"
+                           r"mandatory|must|courant|c1|c2|b2)\b")
+RE_FR_FACOLTATIVO = re.compile(r"(?i)\b(plus|bonus|asset|advantage\w*|prefer\w*|nice[- ]to[- ]have|appreciated|ideally|"
+                               r"desirable|optional|helpful|welcome|not (?:required|mandatory|necessary)|or french|french (?:and/)?or)\b")
+
+
+def francese_obbligatorio(testo):
+    """Frase che chiede il francese, "" se manca o è solo gradito. Si guarda la proposizione, non la
+    frase intera: in "fluent in English and French, other languages are a plus" il "plus" è d'altro."""
+    for frase in lingue._frasi(testo):
+        for parte in re.split(r"[,;:.()]", frase):
+            if RE_FR.search(parte) and RE_FR_CHIESTO.search(parte) and not RE_FR_FACOLTATIVO.search(parte):
+                # "Professional French, which is a plus" / "… French, preferred"
+                dopo = frase[frase.find(parte) + len(parte):][:40]
+                if not re.match(r"(?i)[,;:.( ]*(?:which |this |it )?(?:is |would be |will be )?(?:a |an )?(?:strong )?"
+                                r"(?:plus|bonus|asset|preferred|nice)", dopo):
+                    return re.sub(r"\s+", " ", frase).strip()[:160]
+    return ""
+
+
 # ------------------------------------------------------------
 #  Raccolta e filtro
 # ------------------------------------------------------------
@@ -145,8 +167,22 @@ def candidate_target(aziende, risultati):
     return out
 
 
+# I portali dei fondi usano il nome della startup comprata: vale chi pubblica l'annuncio
+NOMI_DA_SITO = {"salesforce.com": "Salesforce", "databricks.com": "Databricks", "paloaltonetworks.com": "Palo Alto Networks",
+                "visa.wd5.myworkdayjobs.com": "Visa"}
+
+
+def nome_vero(o):
+    return next((n for sito, n in NOMI_DA_SITO.items() if sito in o["url"]), o["azienda"])
+
+
+def sede_breve(sede):
+    """"France - Remote, …, Paris, …" con dieci città diventa "Paris e altre sedi"."""
+    return sede if len(sede) <= 60 else "Paris e altre sedi" if "paris" in sede.lower() else sede[:57] + "…"
+
+
 def candidate_parigi(dati):
-    return [{**o, "id": nl.job_id(o.get("azienda_id") or o["azienda"], o), "sede": o.get("location") or "",
+    return [{**o, "azienda": nome_vero(o), "id": nl.job_id(o.get("azienda_id") or o["azienda"], o), "sede": o.get("location") or "",
              "lista": False, "open": False} for o in dati["offerte"] if o.get("titolo")]
 
 
@@ -188,7 +224,9 @@ def scegli(candidate, filtro, viste, oggi):
             if filtro.par["mercato_italiano"].search(titolo):
                 ambiti.append("mercato italiano")
         generico = any(d.startswith("titolo generico") for d in dubbi)
-        sezione = "ripiego" if not a_parigi else "dubbie" if generico and not o["open"] else "parigi"
+        altra_area = any(" ma area «" in d for d in dubbi)
+        incerta = (generico and not o["open"] and "mercato italiano" not in ambiti) or altra_area
+        sezione = "ripiego" if not a_parigi else "dubbie" if incerta else "parigi"
         nuove.append({**o, "sezione": sezione, "ambiti": list(dict.fromkeys(ambiti)), "dubbi": dubbi})
     return [o for o in nuove if _chiave(o) not in gia_viste]
 
@@ -214,12 +252,14 @@ def approfondisci(nuove):
         # Una pagina vuota o costruita in JavaScript non prova nulla sulle lingue
         letto = len(testo) >= 600
         escludi, motivo, francese = lingue.valuta(o["titolo"], testo)
-        if escludi or francese:
-            escluse.append((o, motivo or "francese richiesto"))
+        frase = francese_obbligatorio(testo)
+        if escludi or francese or frase:
+            escluse.append((o, motivo or f"francese richiesto {f'«{frase}»' if frase else ''}".strip()))
             continue
         o["anni"] = anni_richiesti(testo)
         o["lingua"] = requisito_lingua(testo) if letto else None
         o["letto"] = letto
+        o["frasi_anni"] = [f.strip()[:140] for f in lingue._frasi(testo) if re.search(r"(?i)\byears?\b", f)]
         if o["anni"] and o["anni"] >= ANNI_TROPPI and o["sezione"] != "dubbie":
             o["sezione"] = "dubbie"
         tenute.append(o)
@@ -305,14 +345,15 @@ def genera_html(offerte, stat):
         for o in ordine:
             url = esc(o["url"] or "#")
             if s == "dubbie":
-                motivo = f"chiede {o['anni']}+ anni" if (o.get("anni") or 0) >= ANNI_TROPPI else "titolo generico"
+                motivo = (f"chiede {o['anni']}+ anni" if (o.get("anni") or 0) >= ANNI_TROPPI
+                          else "altra area" if any(" ma area «" in x for x in o["dubbi"]) else "titolo generico")
                 voci += (f'<tr><td style="padding:6px 0;{sans}font-size:13px;line-height:1.5;color:{grigio};">'
                          f'<a href="{url}" style="color:{ink};">{esc(o["titolo"])}</a> · {esc(o["azienda"])} · '
                          f'{motivo}</td></tr>')
                 continue
             numero += 1
             quando = nl._quando(o.get("data"))
-            meta = [f'<strong style="color:{ink};font-weight:600;">{esc(o["azienda"])}</strong>', esc(o["sede"])]
+            meta = [f'<strong style="color:{ink};font-weight:600;">{esc(o["azienda"])}</strong>', esc(sede_breve(o["sede"]))]
             if quando:
                 meta.append(f'<span style="color:#047857;font-weight:600;">{quando}</span>'
                             if quando in ("oggi", "ieri") else esc(quando))
@@ -404,6 +445,8 @@ def main():
     for o in nuove:
         print(f"   • [{o['sezione']}] {o['azienda']} | {o['titolo']} | {o['sede']} | {testo_lingua(o)} | "
               f"{testo_debole(o)} | {o['url']}")
+        if o["letto"] and not o["anni"] and o["frasi_anni"]:
+            print(f"       anni citati ma non riconosciuti come requisito: {o['frasi_anni'][:3]}")
 
     errori = [aziende[r[0]]["n"] for r in risultati if r[3]]
     lette_lista = sum(len(r[2] or []) for r in risultati)

@@ -47,6 +47,20 @@ class TestDescrizione(unittest.TestCase):
         self.assertEqual(r, ["You are fluent in English and Italian.", "French is a plus."])
         self.assertEqual(g.requisito_lingua("We serve the Italian market from Paris"), [])
 
+    def test_francese_obbligatorio(self):
+        for frase, atteso in [
+            ("Fluency in English and French are essential, other languages would be advantages for example Spanish", True),
+            ("You’re fluent in English and French, other languages are a plus.", True),
+            ("Native or bilingual level fluency French business-level English proficiency.", True),
+            ("Fluent English, and professional French preferred.", False),
+            ("professional French strongly preferred (a significant share of our base is French-speaking).", False),
+            ("Being an advanced English speaker is a must, and if you speak Spanish, French, Italian, or Portuguese, it will be a plus.", False),
+            ("Fluent in English; French is a plus", False),
+            ("Fluent in English and/or French", False),
+            ("Professional experience in the French market", False),
+        ]:
+            self.assertEqual(bool(g.francese_obbligatorio(frase)), atteso, frase)
+
 
 class TestScelta(unittest.TestCase):
     @classmethod
@@ -61,13 +75,17 @@ class TestScelta(unittest.TestCase):
             offerta("Partnerships Manager"),
             offerta("Account Manager Italian Market"),
             offerta("Strategy Analyst"),
+            offerta("Strategic Project Manager Italy"),
+            offerta("People Onboarding Specialist"),
             offerta("Consultant", azienda="Novaspace", lista=True, open=True),
             offerta("Innovation Consultant", sede="Milan"),
             offerta("Innovation Consultant Berlin", sede="Berlin"),
             offerta("Software Engineer"),
             offerta("Partnerships Intern")])}
         self.assertEqual(r, {"Partnerships Manager": "parigi", "Account Manager Italian Market": "parigi",
-                             "Strategy Analyst": "dubbie", "Consultant": "parigi",
+                             "Strategy Analyst": "dubbie",
+                             "Strategic Project Manager Italy": "parigi", "People Onboarding Specialist": "dubbie",
+                             "Consultant": "parigi",
                              "Innovation Consultant": "ripiego"})
 
     def test_una_volta_sola(self):
@@ -170,7 +188,9 @@ class TestRun(unittest.TestCase):
 class TestRaccoltaParigi(unittest.TestCase):
     def test_descrizione_conservata_e_fonte_rotta(self):
         m = types.SimpleNamespace(pulisci_html=lambda t: t, passa_filtri=lambda t, l, d: True,
-                                  _con_azienda=lambda o, s, n: {**o, "azienda": n, "azienda_id": s})
+                                  _con_azienda=lambda o, s, n: {**o, "azienda": n, "azienda_id": s},
+                                  is_paris_location=lambda l: True, requires_french_hard=lambda t: False,
+                                  LEVER_SLUGS=["acme"])
 
         def buona():
             m.passa_filtri("T", "Paris", "testo lungo")
@@ -183,6 +203,7 @@ class TestRaccoltaParigi(unittest.TestCase):
         r = rp.raccogli(m)
         self.assertEqual(r["offerte"][0]["testo"], "testo lungo")
         self.assertEqual((r["conteggi"], len(r["errori"])), ({"Lever": 1}, len(rp.FONTI) - 1))
+        self.assertIn("partoo", m.LEVER_SLUGS)
 
 
 if __name__ == "__main__":

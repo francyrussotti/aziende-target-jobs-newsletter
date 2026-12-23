@@ -10,6 +10,7 @@ si legge: dal 29/10/2026 risponde 403 agli accessi automatici.
 """
 import json
 import os
+import re
 import sys
 import threading
 
@@ -17,7 +18,14 @@ FONTI = [("Greenhouse", "scrape_greenhouse"), ("Lever", "scrape_lever"), ("Ashby
          ("SmartRecruiters", "scrape_smartrecruiters"), ("Portfolio VC", "scrape_portfolio_vc")]
 
 
-def conserva_descrizioni(modulo):
+# Aziende con ruoli sul mercato italiano a Parigi che l'auto-discovery di Paris Jobs non ha
+# (portali letti dai link degli annunci, 23/12/2026)
+AZIENDE_IN_PIU = {"LEVER_SLUGS": ["insiderone", "partoo", "tryriot"]}
+
+RE_DA_SPIEGARE = re.compile(r"(?i)\b(ital(y|ian|ia|ien)|partnerships?)\b")
+
+
+def conserva_descrizioni(modulo, scartati):
     """Il modulo scarta la descrizione dopo il filtro; qui serve per lingua e anni di
     esperienza. passa_filtri e _con_azienda si susseguono nello stesso thread."""
     ultimo = threading.local()
@@ -25,7 +33,12 @@ def conserva_descrizioni(modulo):
 
     def passa_filtri(titolo, location, descrizione):
         ultimo.testo = modulo.pulisci_html(descrizione) if descrizione else ""
-        return filtri(titolo, location, descrizione)
+        ok = filtri(titolo, location, descrizione)
+        # Scarti da poter ricontrollare nel log: proprio i ruoli più cercati
+        if not ok and RE_DA_SPIEGARE.search(titolo or "") and modulo.is_paris_location(location):
+            scartati.append(f"{titolo} | {location}"
+                            + (" | francese richiesto" if modulo.requires_french_hard(ultimo.testo) else ""))
+        return ok
 
     def _con_azienda(offerta, slug, nome):
         o = con_azienda(offerta, slug, nome)
@@ -38,8 +51,10 @@ def conserva_descrizioni(modulo):
 
 
 def raccogli(modulo):
-    conserva_descrizioni(modulo)
-    offerte, conteggi, errori = [], {}, {}
+    offerte, conteggi, errori, scartati = [], {}, {}, []
+    conserva_descrizioni(modulo, scartati)
+    for elenco, slug in AZIENDE_IN_PIU.items():
+        setattr(modulo, elenco, sorted(set(getattr(modulo, elenco)) | set(slug)))
     for nome, funzione in FONTI:
         try:
             trovate = getattr(modulo, funzione)()
@@ -48,7 +63,7 @@ def raccogli(modulo):
             continue
         conteggi[nome] = len(trovate)
         offerte += [{**o, "fonte": nome} for o in trovate]
-    return {"offerte": offerte, "conteggi": conteggi, "errori": errori}
+    return {"offerte": offerte, "conteggi": conteggi, "errori": errori, "scartati": sorted(set(scartati))}
 
 
 def main():
@@ -60,6 +75,8 @@ def main():
     with open(uscita, "w", encoding="utf-8") as f:
         json.dump(risultato, f, ensure_ascii=False)
     print(f"🗼 {len(risultato['offerte'])} annunci a Parigi · {risultato['conteggi']} · errori: {risultato['errori']}")
+    for riga in risultato["scartati"]:
+        print(f"   ✂️  Paris Jobs scarta: {riga}")
 
 
 if __name__ == "__main__":
