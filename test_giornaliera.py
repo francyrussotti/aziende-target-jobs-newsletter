@@ -164,7 +164,7 @@ class TestEmail(unittest.TestCase):
         spazio = {**base, "titolo": "Consultant", "ambiti": ["spazio"]}
         am = {**base, "titolo": "AM", "ambiti": ["mercato italiano"]}
         self.assertEqual([o["titolo"] for o in sorted([bdr, am, spazio], key=mail.ordine)], ["Consultant", "AM", "BDR"])
-        self.assertEqual(mail.leggibile("pubblicata il 2026-10-12: annuncio vecchio?"), "annuncio vecchio, del 12/10/2026")
+        self.assertEqual(mail.leggibile("pubblicata il 2026-10-12: annuncio vecchio?"), "annuncio vecchio")
         self.assertEqual(mail.leggibile("«enterprise»: verificare il livello"), "livello forse alto")
 
     def test_vuota(self):
@@ -185,12 +185,21 @@ class TestEmail(unittest.TestCase):
         ]:
             self.assertEqual(mail.lingua_breve({"lingua": frasi}), atteso, frasi)
 
+    def test_ordine_per_data(self):
+        base = {**offerta("X"), "sezione": "parigi", "ambiti": ["customer success"], "dubbi": [], "lingua": [], "letto": True, "anni": None}
+        offerte = [{**base, "titolo": d or "senza", "data": d} for d in ("2026-10-01", "", "2026-12-20", "2025-11-30")]
+        _, altre, senza, _, _ = mail.dividi(offerte)
+        self.assertEqual([o["titolo"] for o in altre + senza], ["2026-12-20", "2026-10-01", "2025-11-30", "senza"])
+        with mock.patch.object(mail, "adesso", return_value=mail.datetime(2026, 12, 23)):
+            self.assertEqual([mail.quando(o) for o in altre + senza],
+                             ["pubblicato il 20/12", "pubblicato il 01/10", "pubblicato il 30/11/2025", "data non indicata"])
+            self.assertEqual(mail.quando({**base, "data": "2026-10-01", "data_tipo": "aggiornamento"}), "aggiornato il 01/10")
+
     def test_prime_scelte_e_numeri(self):
         base = {**offerta("X"), "sezione": "parigi", "ambiti": ["spazio"], "dubbi": [], "lingua": [], "letto": True, "anni": None}
         offerte = [{**base, "titolo": f"Ruolo {i}"} for i in range(7)] + \
                   [{**base, "titolo": "Altrove", "sezione": "ripiego", "sede": "Milan"}, {**base, "titolo": "Incerto", "sezione": "dubbie"}]
-        prime, altre, ripiego, dubbie = mail.dividi(offerte)
-        self.assertEqual([len(x) for x in (prime, altre, ripiego, dubbie)], [5, 2, 1, 1])
+        self.assertEqual([len(x) for x in mail.dividi(offerte)], [5, 0, 2, 1, 1])
         html = mail.genera_html(offerte, STAT)
         self.assertEqual([html.count(f">{n}. ") for n in range(1, 11)], [1] * 9 + [0])
 

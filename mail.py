@@ -91,6 +91,16 @@ def lingua_breve(o):
     return testo, False
 
 
+def quando(o):
+    """"pubblicato il 27/11"; se il portale dà solo l'ultima modifica lo dice. Anno solo se diverso."""
+    giorni = nl.eta_giorni(o.get("data"))
+    if giorni is None:
+        return "data non indicata"
+    a, m, g = o["data"][:10].split("-")
+    giorno = {0: "oggi", 1: "ieri"}.get(giorni) or f"il {g}/{m}" + ("" if a == str(adesso().year) else f"/{a}")
+    return ("aggiornato " if o.get("data_tipo") == "aggiornamento" else "pubblicato ") + giorno
+
+
 def testo_lingua(o):
     """Le frasi originali, per il log e le schede."""
     if o.get("lingua") is None:
@@ -123,7 +133,7 @@ def leggibile(dubbio):
         (r"customer success: .*", "mercato seguito non indicato"),
         (r".*: verificare contenuto e livello", "contenuto da verificare"),
         (r"«(.+)»: verificare il livello", r"livello forse alto"),
-        (r"pubblicata il (\d{4})-(\d\d)-(\d\d).*", r"annuncio vecchio, del \3/\2/\1"),
+        (r"pubblicata il (\d{4})-(\d\d)-(\d\d).*", "annuncio vecchio"),
         (r"sede vicina .*", ""),
     ]:
         if re.fullmatch(modello, dubbio):
@@ -170,13 +180,20 @@ def da_guardare_prima(o):
                 and (o["open"] or (PRIORITA | {"mercato italiano", "partnership e business development"}) & set(o["ambiti"])))
 
 
+def _per_data(offerte):
+    """Dalla più recente (chiesto da Fra il 23/12); senza data in fondo. A pari data vale `ordine`."""
+    return sorted(sorted(offerte, key=ordine), key=lambda o: o.get("data") or "", reverse=True)
+
+
 def dividi(offerte):
-    """→ (prime, altre, ripiego, poco probabili), nell'ordine in cui si numerano."""
+    """→ (prime, altre, senza data, ripiego, poco probabili), nell'ordine in cui si numerano.
+    Le prime sono scelte per fit; ogni gruppo è poi in ordine di data."""
     parigi = sorted((o for o in offerte if o["sezione"] == "parigi"), key=ordine)
     prime = [o for o in parigi if da_guardare_prima(o)][:MAX_PRIME]
-    altre = [o for o in parigi if not any(o is p for p in prime)]
-    return (prime, altre, sorted((o for o in offerte if o["sezione"] == "ripiego"), key=ordine),
-            sorted((o for o in offerte if o["sezione"] == "dubbie"), key=ordine))
+    altre = _per_data(o for o in parigi if not any(o is p for p in prime))
+    return (_per_data(prime), [o for o in altre if o.get("data")], [o for o in altre if not o.get("data")],
+            _per_data(o for o in offerte if o["sezione"] == "ripiego"),
+            _per_data(o for o in offerte if o["sezione"] == "dubbie"))
 
 
 # ------------------------------------------------------------
@@ -188,8 +205,8 @@ def _nuovi(n):
 
 
 def oggetto(offerte):
-    prime, altre, ripiego, _ = dividi(offerte)
-    tutti = prime + altre + ripiego
+    prime, altre, senza_data, ripiego, _ = dividi(offerte)
+    tutti = prime + altre + senza_data + ripiego
     if not tutti:
         return f"{NOME}: niente di nuovo oggi"
     nomi = list(dict.fromkeys(azienda_breve(o["azienda"]) for o in tutti))
@@ -214,7 +231,7 @@ def _riga(nome, testo):
 
 
 def _meta(o):
-    pezzi = [sede_breve(o), nl._quando(o.get("data"))]
+    pezzi = [sede_breve(o), quando(o)]
     return " · ".join(html_lib.escape(p) for p in pezzi if p)
 
 
@@ -252,7 +269,7 @@ def _minima(numero, o):
               else "altra area" if any(" ma area «" in d for d in o["dubbi"]) else "titolo generico")
     return (f'<tr><td style="padding:5px 0;{SANS}font-size:14px;line-height:20px;color:{GRIGIO};">{numero}. '
             f'<a href="{esc(o["url"] or "#")}" style="color:{BLU};">{esc(titolo_breve(o["titolo"]))}</a>, '
-            f'{esc(azienda_breve(o["azienda"]))}: {motivo}</td></tr>')
+            f'{esc(azienda_breve(o["azienda"]))}, {quando(o)}: {motivo}</td></tr>')
 
 
 def _titolo_sezione(testo, nota=""):
@@ -277,12 +294,13 @@ def genera_html(offerte, stat):
     esc = html_lib.escape
     d = adesso()
     oggi = f"{GIORNI[d.weekday()]} {d.day} {MESI[d.month - 1]}"
-    prime, altre, ripiego, dubbie = dividi(offerte)
-    tutti = prime + altre + ripiego
+    prime, altre, senza_data, ripiego, dubbie = dividi(offerte)
+    tutti = prime + altre + senza_data + ripiego
     numero, corpo = 0, ""
     for titolo, nota, gruppo, stile in [
         ("Da guardare per primi", "", prime, _scheda),
-        ("Gli altri a Parigi" if prime else "A Parigi", "", altre, _compatta),
+        ("Gli altri a Parigi" if prime else "A Parigi", "Dal più recente.", altre, _compatta),
+        ("Senza data di pubblicazione", "L'annuncio non la riporta: potrebbero essere vecchi.", senza_data, _compatta),
         ("Fuori Parigi", "Solo come ripiego.", ripiego, _compatta),
         ("Poco probabili", "Titolo generico, altra area o troppa esperienza richiesta.", dubbie, _minima)]:
         if not gruppo:
