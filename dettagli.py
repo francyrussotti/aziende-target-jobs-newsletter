@@ -17,7 +17,7 @@ TITOLETTI = [
               r"avantages|ce que nous offrons|processus.*|cosa offriamo"),
     ("requisiti", r"(?:job |role |your )*requirements?(?: .*)?|(?:your |the |desired )*profile|about you|who you are|"
                   r"what we(?:'re| are) looking for|who we(?:'re| are) looking for|you(?:'ll| will)? (?:bring|have)|what you(?:'ll| will)? (?:bring|need|have)|"
-                  r"(?:experience|skills|qualifications?)(?: (?:and|&) \w+)?|must[- ]haves?|requisiti|(?:votre |ton )?profil.*"),
+                  r"(?:desired |required |key )?(?:experience|skills|qualifications?)(?: (?:and|&) \w+)?|must[- ]haves?|requisiti|(?:votre |ton )?profil.*"),
     ("compiti", r"(?:main |key |your |core |role )*(?:responsibilit\w+|duties|missions?|tasks)(?: .*)?|what you(?:'ll| will) (?:do|be (?:doing|working on|responsible for)|work on|own|achieve)(?: \w+){0,3}|"
                 r"your role|your day.*|day[- ]to[- ]day.*|meeting your future job|what you do|your impact|"
                 r"vos missions|tes missions|missions? principales?|responsabilit\w+|attivit\w+"),
@@ -25,7 +25,7 @@ TITOLETTI = [
     ("azienda", r"about (?:us|the company)|who we are|(?:about|welcome to) [\w .&'-]{2,30}|chi siamo|qui sommes[- ]nous"),
 ]
 TITOLETTI = [(n, re.compile(rf"(?i)(?:{r})\s*[:?!….]*$")) for n, r in TITOLETTI]
-RE_BORDI = re.compile(r"^(?:\W*\d{1,2}[.)] +)?[^\w€$£«\"“(]+|\s+$")
+RE_BORDI = re.compile(r"^(?:\W*\d{1,2}[.)]\s+)?[^\w€$£«\"“(]*|\s+$")
 RE_PARI = re.compile(r"(?i)equal opportunit|regardless of|cookie|privacy|discriminat|\bapply\b|submit your|looking for|hiring|recruitment|"
                      r"https?:|reporting to|during onboarding|agentic certification|personal data|your data|data retention|perfect match|her background|his background|"
                      r"work from anywhere|position remains|we offer|you can find|read more|click")
@@ -74,7 +74,8 @@ def accorcia(frase, massimo=MAX_FRASE):
 
 def _utili(righe):
     return [r for r in righe if len(r) >= 35 and not RE_PARI.search(r) and not r.isupper() and not r.endswith(":")
-            and not re.search(r"(?i)\byears? of\b|\bbackground in\b|^you have\b", r)]
+            and not re.search(r"(?i)growth opportunities in|work(?:ing)? environment|work-life|mentoring by|work in the most|"      # vantaggi, non compiti
+                              r"development of your|challenges paired|\byears? of\b|\bbackground in\b|^you have\b", r)]
 
 
 def compiti(testo, quanti=2):

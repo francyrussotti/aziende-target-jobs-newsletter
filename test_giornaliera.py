@@ -509,6 +509,17 @@ Acme is an equal opportunity employer and welcomes experience of any kind.
         self.assertEqual(dettagli.estrai({"azienda": "Acme"}, "Breve"), {})
         self.assertEqual(dettagli.stipendio("Hybrid working and 500€ stipend, 10,000 market professionals"), "")
 
+    def test_vantaggi_e_dati_dei_clienti(self):
+        import dettagli
+        d = dettagli.estrai({"azienda": "Acme"}, "Missions\nGrowth opportunities in a dynamic team with an outstanding network\n"
+                            "1. Prepare market studies for space agencies and operators\nDesired skills & experience\n"
+                            "Master's degree or higher in engineering or business\n"
+                            "Data retention: experience shows that we keep your personal data\n"
+                            "We protect over 2,000,000 employees in Europe\n" + "Riempimento. " * 50)
+        self.assertEqual(d["compiti"], ["Prepare market studies for space agencies and operators"])
+        self.assertEqual(d["requisiti"], ["Master's degree or higher in engineering or business"])
+        self.assertEqual(d["persone"], "")
+
     def test_scheda_della_pagina(self):
         html = '<script type="application/ld+json">{"@type":"JobPosting","employmentType":"CONTRACTOR"}</script>'
         self.assertEqual(tf.scheda_annuncio(html)["employmentType"], "CONTRACTOR")

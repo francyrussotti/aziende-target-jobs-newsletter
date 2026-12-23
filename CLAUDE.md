@@ -13,6 +13,7 @@ Parigi (priorità massima), poi Italia. Lingua: italiano.
   il suo main settimanale non è più usato dai workflow. Le note sotto sulla cadenza settimanale sono storia.
 - La mail si chiama **Paris Calling** (nome in un solo punto: `mail.NOME`; grafica in `mail.py`). Il repo non si rinomina.
   Dal 23/12, perché Fra non la capiva: al massimo 10 annunci, un solo formato, niente etichette né gruppi; gli altri in `annunci/AAAA-MM-GG.md`, collegata in fondo.
+  Più informazioni per annuncio (chiesto da Fra il 23/12): `dettagli.py`, solo frasi copiate dal testo (in lingua originale, niente traduzioni automatiche); ciò che manca non compare. Dipendenti solo se scritti nell'annuncio: il registro sbaglia sui gruppi (Emerton 1-9).
 - Ogni giorno solo annunci mai inviati (chiesto da Fra il 23/12): `seen["proposte"]` tiene link e azienda+titolo, salvati solo
   se la mail è partita. `dati/in_attesa.json`: annunci trovati a mano da proporre una volta, svuotato dopo l'invio.
   `dati/ultima_mail.json`: annunci dell'ultima mail; opzione `rimanda` del workflow = la rispedisce così com'è, senza toccare lo storico.
