@@ -54,6 +54,19 @@
    "aggiunta": "2026-12-23"
   },
   {
+   "id": "AZ-022227",
+   "nome": "Sidetrade",
+   "bacheche": [
+    {
+     "ats": "workable",
+     "slug": "sidetrade"
+    }
+   ],
+   "motivo": "3 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
    "id": "AZ-022881",
    "nome": "Scaleway",
    "bacheche": [
@@ -106,6 +119,19 @@
    "aggiunta": "2026-12-23"
   },
   {
+   "id": "AZ-033964",
+   "nome": "Withings",
+   "bacheche": [
+    {
+     "ats": "workable",
+     "slug": "withings"
+    }
+   ],
+   "motivo": "3 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
    "id": "AZ-035728",
    "nome": "MWM",
    "bacheche": [
@@ -128,6 +154,19 @@
     }
    ],
    "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "no",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-037665",
+   "nome": "Infosys Consulting - Europe",
+   "bacheche": [
+    {
+     "ats": "workable",
+     "slug": "infosys-consulting-europe"
+    }
+   ],
+   "motivo": "6 annunci senza francese obbligatorio",
    "startup": "no",
    "aggiunta": "2026-12-23"
   },
@@ -275,6 +314,19 @@
    "aggiunta": "2026-12-23"
   },
   {
+   "id": "AZ-058006",
+   "nome": "Quandela",
+   "bacheche": [
+    {
+     "ats": "workable",
+     "slug": "quandela"
+    }
+   ],
+   "motivo": "24 annunci senza francese obbligatorio",
+   "startup": "sì",
+   "aggiunta": "2026-12-23"
+  },
+  {
    "id": "AZ-058425",
    "nome": "Convelio",
    "bacheche": [
@@ -353,12 +405,38 @@
    "aggiunta": "2026-12-23"
   },
   {
+   "id": "AZ-063689",
+   "nome": "Homa",
+   "bacheche": [
+    {
+     "ats": "workable",
+     "slug": "homa-games"
+    }
+   ],
+   "motivo": "2 annunci adatti",
+   "startup": "sì",
+   "aggiunta": "2026-12-23"
+  },
+  {
    "id": "AZ-065057",
    "nome": "HelloFresh",
    "bacheche": [
     {
      "ats": "greenhouse",
      "slug": "hellofresh"
+    }
+   ],
+   "motivo": "3 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-065389",
+   "nome": "Riot Security",
+   "bacheche": [
+    {
+     "ats": "workable",
+     "slug": "riot"
     }
    ],
    "motivo": "3 annunci senza francese obbligatorio",
@@ -1163,6 +1241,19 @@
     }
    ],
    "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075805",
+   "nome": "SYNOLOGY UK LIMITED",
+   "bacheche": [
+    {
+     "ats": "personio",
+     "slug": "synology"
+    }
+   ],
+   "motivo": "1 annunci adatti",
    "startup": "incerto",
    "aggiunta": "2026-12-23"
   }
