@@ -141,6 +141,15 @@ class TestEmail(unittest.TestCase):
         self.assertIn("«Fluent in English»", html)
         self.assertIn("1 nuova offerta", g.oggetto([o]))
 
+    def test_ordine_e_motivi(self):
+        base = {**offerta("X"), "anni": None, "letto": True, "dubbi": []}
+        bdr = {**base, "titolo": "BDR", "ambiti": ["mercato italiano"], "dubbi": ["mercato italiano ma vendita diretta («bdr»): ripiego"]}
+        spazio = {**base, "titolo": "Consultant", "ambiti": ["spazio"]}
+        am = {**base, "titolo": "AM", "ambiti": ["mercato italiano"]}
+        self.assertEqual([o["titolo"] for o in sorted([bdr, am, spazio], key=g.ordine)], ["Consultant", "AM", "BDR"])
+        self.assertEqual(g.leggibile("pubblicata il 2026-10-12: annuncio vecchio?"), "pubblicata il 12/10/2026, forse vecchia")
+        self.assertEqual(g.leggibile("«enterprise»: verificare il livello"), "livello forse alto («enterprise»)")
+
     def test_vuota(self):
         self.assertIn("Nessuna offerta nuova oggi", g.genera_html([], STAT))
         self.assertIn("nessuna offerta nuova", g.oggetto([]))

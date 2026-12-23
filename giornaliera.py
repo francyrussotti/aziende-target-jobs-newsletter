@@ -259,7 +259,8 @@ def approfondisci(nuove):
             escluse.append((o, motivo or f"francese richiesto {f'«{frase}»' if frase else ''}".strip()))
             continue
         o["anni"] = anni_richiesti(testo)
-        o["lingua"] = requisito_lingua(testo) if letto else None
+        titolo = o["titolo"].lower()[:25]      # il titolo ripetuto non è un requisito
+        o["lingua"] = [f for f in requisito_lingua(testo, 4) if titolo not in f.lower()][:2] if letto else None
         o["letto"] = letto
         o["frasi_anni"] = [f.strip()[:140] for f in lingue._frasi(testo) if re.search(r"(?i)\byears?\b", f)]
         if o["anni"] and o["anni"] >= ANNI_TROPPI and o["sezione"] != "dubbie":
@@ -272,7 +273,10 @@ def testo_fit(o):
     pezzi = []
     if "mercato italiano" in o["ambiti"]:
         pezzi.append("mercato italiano")
-    pezzi += [a for a in o["ambiti"] if a != "mercato italiano"]
+    ambiti = [a for a in o["ambiti"] if a != "mercato italiano"]
+    if "partnership e business development" in ambiti and "business development" in ambiti:
+        ambiti.remove("business development")
+    pezzi += ambiti
     if o["open"]:
         pezzi.append("azienda di open innovation")
     elif o["lista"]:
@@ -282,13 +286,39 @@ def testo_fit(o):
     return ", ".join(dict.fromkeys(pezzi)) or "nessun ambito cercato nel titolo"
 
 
+def leggibile(dubbio):
+    """I motivi del filtro, scritti per chi legge la mail."""
+    for modello, testo in [
+        (r"titolo generico .*", "titolo generico"),
+        (r"mercato italiano ma vendita diretta .*", "vendita diretta, contatti a freddo: ripiego"),
+        (r"customer success: .*", "il titolo non dice quale mercato segue"),
+        (r".*: verificare contenuto e livello", "contenuto e livello da verificare"),
+        (r"«(.+)»: verificare il livello", r"livello forse alto («\1»)"),
+        (r"pubblicata il (\d{4})-(\d\d)-(\d\d).*", r"pubblicata il \3/\2/\1, forse vecchia"),
+    ]:
+        if re.fullmatch(modello, dubbio):
+            return re.sub(modello, testo, dubbio, count=1)
+    return dubbio
+
+
+PRIORITA = {"innovation consulting", "spazio", "energia", "bandi e fondi", "open innovation e startup"}
+
+
+def ordine(o):
+    """Prima i settori dell'obiettivo e il mercato italiano; in fondo vendita diretta e testi non letti."""
+    vendita = any("vendita diretta" in d for d in o["dubbi"])
+    return (vendita, not o.get("letto"), not (o["open"] or PRIORITA & set(o["ambiti"])),
+            "mercato italiano" not in o["ambiti"], (o.get("anni") or 0) >= ANNI_ALTI, len(o["dubbi"]),
+            nl.eta_giorni(o.get("data")) or 0)
+
+
 def testo_debole(o):
     pezzi = []
     if o.get("anni") and o["anni"] >= ANNI_ALTI:
         pezzi.append(f"chiede {o['anni']}+ anni di esperienza")
     if o["sezione"] == "ripiego":
         pezzi.append("non è a Parigi")
-    pezzi += [d for d in o["dubbi"] if not d.startswith("sede vicina")]
+    pezzi += [leggibile(d) for d in o["dubbi"] if not d.startswith("sede vicina")]
     if not o.get("letto"):
         pezzi.append("descrizione non leggibile in automatico: lingua ed esperienza da controllare")
     elif not o.get("anni"):
@@ -341,10 +371,7 @@ def genera_html(offerte, stat):
         if not gruppi[s]:
             continue
         voci = ""
-        # Prima il mercato italiano e la lista, poi le più recenti
-        ordine = sorted(gruppi[s], key=lambda o: ("mercato italiano" not in o["ambiti"], not o["open"],
-                                                  bool(o["dubbi"]), nl.eta_giorni(o.get("data")) or 0))
-        for o in ordine:
+        for o in sorted(gruppi[s], key=ordine):
             url = esc(o["url"] or "#")
             if s == "dubbie":
                 motivo = (f"chiede {o['anni']}+ anni" if (o.get("anni") or 0) >= ANNI_TROPPI
