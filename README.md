@@ -1,12 +1,15 @@
 # Aziende Target — Jobs Newsletter
 
-Newsletter via email con le offerte di lavoro **solo delle aziende della lista
-"Aziende Target Europa"** (progetto aziende-target-europa: dati CORDIS Horizon
-Europe + aziende open innovation curate). Priorità **Parigi / Île-de-France**,
-poi **Italia**, poi **da remoto**; le offerte in altre sedi si contano ma non si
-mostrano. L'email parte solo quando ci sono offerte nuove.
+Mail **giornaliera** con le offerte nuove per lavorare a **Parigi / Île-de-France**
+(`giornaliera.py`), da due bacini: le aziende della lista "Aziende Target Europa" e le altre
+aziende di Parigi lette con il codice di `francyrussotti-paris`. Per ogni annuncio: lingua
+richiesta (citata dal testo), perché sì, punto debole. Fuori: stage, senior, francese
+obbligatorio. Altre città solo se il match è pieno, segnate come ripiego.
 
-Gira su GitHub Actions ogni mattina (`newsletter.yml`).
+Le regole sul titolo stanno solo in `config.yaml` di `jobs-aggregator`. Gira su GitHub Actions
+(`newsletter.yml`), una mail al giorno anche quando non c'è nulla di nuovo.
+
+Anteprima senza invio: Actions → "👀 Anteprima mail giornaliera".
 
 ## Configurazione
 
@@ -32,7 +35,7 @@ quelle senza data diventano lo stato iniziale e da lì in poi si segnalano solo 
 | `dati/fonti_manuali.json` | Fonti scritte a mano: vincono su quelle automatiche. Lista vuota = nessuna fonte (es. stesso portale di un'altra voce dello stesso gruppo). |
 | `dati/fonti.json` | Fonti trovate da `scopri_fonti.py` (ogni lunedì): portali e pagine carriere linkati dal sito ufficiale dell'azienda, o portali con lo stesso nome e annunci nei paesi dell'azienda. I casi dubbi finiscono in `da_verificare` e non si usano. |
 | `dati/siti.json` | Sito ufficiale di ogni azienda, dai dati CORDIS (`python siti.py`). |
-| `dati/seen.json` | Offerte già inviate (si dimenticano dopo 90 giorni senza vederle). |
+| `dati/seen.json` | Offerte già proposte (`proposte`) e storico delle letture (si dimenticano dopo 90 giorni senza vederle). |
 
 ## Fonti supportate
 
@@ -51,5 +54,6 @@ Esempio di fonte manuale:
 ## Test
 
 ```
-python -m unittest -v test_newsletter
+git clone https://github.com/francyrussotti/jobs-aggregator   # serve il filtro
+python -m unittest -v test_newsletter test_giornaliera
 ```

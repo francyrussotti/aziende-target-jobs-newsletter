@@ -1,23 +1,24 @@
 name: 🎯 Newsletter Aziende Target
 
-# Offerte di lavoro delle aziende della lista "Aziende Target Europa"
-# (dati/aziende.json). Una email a settimana, il lunedì (dal 10/11/2026: da settimane non c'erano novità).
+# Mail giornaliera con le offerte nuove per lavorare a Parigi (giornaliera.py): aziende della
+# lista "Aziende Target Europa" + altre aziende di Parigi. Chiesta da Fra il 23/12/2026
+# (prima era settimanale).
 on:
   schedule:
-    # Orari in UTC, non allo scoccare dell'ora (GitHub ritarda i cron delle :00).
-    # Il secondo è di riserva: se la run della settimana è già andata, si ferma subito.
-    - cron: "37 4 * * 1"
-    - cron: "37 6 * * 1"
-  # Riserva ai cron di GitHub (in questo repo arrivano con ore di ritardo): la routine
-  # claude.ai del lunedì alle 07:13 (Roma) aggiorna dati/sveglia.txt e il push avvia
-  # la newsletter. Se la run della settimana è già fatta, si ferma subito (nessun doppio invio).
+    # Orari in UTC. GitHub parte con ore di ritardo: come nella Big4 ci sono orari di riserva,
+    # la prima run che parte invia, le altre vedono "ultimo_invio" = oggi e si fermano.
+    - cron: "22 3 * * *"
+    - cron: "22 4 * * *"
+    - cron: "22 5 * * *"
+  # Il lunedì l'attività che importa la lista aziende aggiorna anche dati/sveglia.txt: se la
+  # mail del giorno è già partita la run si ferma subito (nessun doppio invio).
   push:
     branches: [main]
     paths: [dati/sveglia.txt]
   workflow_dispatch:
     inputs:
       forza:
-        description: "Esegui anche se la run di questa settimana è già stata fatta"
+        description: "Invia anche se la mail di oggi è già partita"
         type: boolean
         default: false
 
@@ -38,6 +39,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref }}
+      # Regole del filtro e raccolta degli annunci di Parigi: repo pubblici, sola lettura
+      - uses: actions/checkout@v4
+        with: {repository: francyrussotti/jobs-aggregator, path: jobs-aggregator, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: francyrussotti/francyrussotti-paris, path: francyrussotti-paris, persist-credentials: false}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -66,7 +72,7 @@ jobs:
           GMAIL_PASSWORD: ${{ secrets.GMAIL_PASSWORD }}
           EMAIL_DESTINATARIO: ${{ secrets.EMAIL_DESTINATARIO }}
           NEWSLETTER_FORZA: ${{ inputs.forza }}
-        run: python -u newsletter.py
+        run: python -u giornaliera.py
       - name: Commit storico e fonti
         if: always()
         run: |

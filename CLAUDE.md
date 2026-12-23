@@ -7,7 +7,11 @@ Parigi (priorità massima), poi Italia. Lingua: italiano.
 
 ## Regole (dette dall'utente)
 
-- **Solo aziende della lista** (`dati/aziende.json`): mai aggiungere aziende esterne.
+- **Dal 23/12/2026 mail giornaliera sull'obiettivo Parigi** (`giornaliera.py`), chiesta da Fra "come
+  quella Big4". Unisce la lista e le altre aziende di Parigi: la sola lista dava 2 annunci utili in 4
+  settimane. `newsletter.py` resta per le funzioni comuni (fonti, storico, invio) e per `--prova`;
+  il suo main settimanale non è più usato dai workflow. Le note sotto sulla cadenza settimanale sono storia.
+- Nella lista (`dati/aziende.json`): mai aggiungere aziende esterne.
   Una fonte va tenuta solo se è davvero dell'azienda (nome verificato o link dal sito ufficiale).
 - Repository separato da BIG4-Jobs-Newsletter (non toccare quello).
 - Lavoro fatto bene, niente scorciatoie: verificare sui run reali di GitHub Actions
