@@ -280,8 +280,8 @@ def filtra(cartella, uscita, precedente="precedente"):
     for a in annunci:
         a["francese_richiesto"] = bool(a.get("testo") and g.francese_obbligatorio(a["testo"]))
     print(len(bacheche), "bacheche ·", len(annunci), "annunci Parigi/IDF o solo «France»")
-    scelte = g.scegli(annunci, g.carica_filtro(), {}, f"{date.today()}")
-    tenute, escluse = g.approfondisci(scelte)
+    filtro = g.carica_filtro()
+    tenute, escluse = g.approfondisci(g.scegli(annunci, filtro, {}, f"{date.today()}"), filtro.par["quota_nel_testo"])
     esito = {o["id"]: ("passa: " + o["sezione"], "") for o in tenute}
     esito.update({o["id"]: ("escluso per lingua", m) for o, m in escluse})
     dettagli = [{**{k: o.get(k) for k in ("id", "azienda", "titolo", "sede", "zona", "url", "data", "ats", "slug", "sezione",

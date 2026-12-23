@@ -12,9 +12,13 @@ on:
       portali:
         description: "Portali da leggere, separati da spazio (vuoto = tutti)"
         default: ""
+      da_run:
+        description: "Solo filtro: ID della run di cui riusare le letture (tenute 7 giorni)"
+        default: ""
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: mappa-bacheche
@@ -33,6 +37,7 @@ jobs:
 
   leggi:
     needs: portali
+    if: ${{ !inputs.da_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 110
     strategy:
@@ -76,7 +81,11 @@ jobs:
           python-version: "3.11"
       - run: pip install requests beautifulsoup4 lxml PyYAML xlsxwriter
       - uses: actions/download-artifact@v4
-        with: {pattern: letture-*, path: letture}
+        with:
+          pattern: letture-*
+          path: letture
+          run-id: ${{ inputs.da_run || github.run_id }}
+          github-token: ${{ github.token }}
       - run: python -u mappa/leggi_bacheche.py filtra letture "$RUNNER_TEMP/out"
       - name: Aziende promettenti e ID
         run: python -u mappa/crea_excel.py dati-sirene "$RUNNER_TEMP/out" dati-startup "$RUNNER_TEMP/mappa.xlsx"

@@ -9,7 +9,7 @@ PROMETTENTI: un'azienda entra nella mail se la sua bacheca è leggibile, non è 
 un'altra fonte della mail e vale almeno una di queste condizioni:
   1. ha almeno un annuncio a Parigi/IDF che passa il filtro della mail;
   2. ha almeno 2 annunci a Parigi/IDF in inglese o italiano senza francese obbligatorio, di cui
-     almeno uno di area business (RE_BUSINESS nel titolo), e non risulta di settore C con un
+     almeno uno di area business ma non di vendita (RE_BUSINESS, RE_VENDITA), e non risulta di settore C con un
      abbinamento affidabile al registro.
 Non contano volontariato e annunci più vecchi di un anno (promettenti.valido) né le bacheche di
 mappa/bacheche_escluse.csv (dimostrazioni, copie, annunci non di lavoro).
@@ -203,9 +203,10 @@ def startup(a, fonti):
 
 # ---------------------------------------------------------------- promettenti
 RE_BUSINESS = re.compile(
-    r"(?i)\b(business|partner\w*|growth|marketing|customer|client\w*|account|sales|commercial|consult\w*|strateg\w*|"
-    r"innovation|programmes?|programs?|project|operations|chief of staff|venture|ecosystem|community|communication\w*|"
-    r"deployment|bid|grants?|proposal|market)\b")
+    r"(?i)\b(business|partner\w*|growth|marketing|consult\w*|strateg\w*|innovation|programmes?|programs?|projects?|"
+    r"operations|chief of staff|venture|ecosystem|community|communication\w*|bid|grants?|proposal|market|analyst)\b")
+# Fra non vuole vendere con obiettivi numerici: questi titoli non rendono promettente un'azienda
+RE_VENDITA = re.compile(r"(?i)\b(sales|account (executive|manager|director)|business development|bdr|sdr|commercial)\b")
 
 
 def scegli_promettenti(d):
@@ -223,7 +224,7 @@ def scegli_promettenti(d):
     for c in d["con"].values():
         senza_francese = [o for o in c["annunci"] if o["lingua_testo"] in ("en", "it") and o["francese_richiesto"] != "1"
                           and fonte_mail.valido(o["titolo"], o["data"])]
-        buoni = len(senza_francese) if any(RE_BUSINESS.search(o["titolo"]) for o in senza_francese) else 0
+        buoni = len(senza_francese) if any(RE_BUSINESS.search(o["titolo"]) and not RE_VENDITA.search(o["titolo"]) for o in senza_francese) else 0
         seguita = [b for b in c["bacheche"] if b["origine"].startswith("lista:") or b["origine"] == "paris-jobs"]
         settore_c = c["az"] and c["fid"] in ("alta", "media") and classe(c["az"]["naf"]) == "C"
         nuove = [{"ats": b["ats"], "slug": b["slug"]} for b in c["bacheche"] if b not in seguita]
@@ -556,18 +557,18 @@ def scrivi(d, uscita):
     # ---- 10 Prioritarie
     w = W["10 Prioritarie"]
     w.write(0, 0, "Aziende prioritarie con annunci adatti", tit)
-    w.merge_range(1, 0, 1, 10, "«adatto» = passa il filtro della mail a Parigi. «debole» = titolo generico, altra area o 5+ anni richiesti. «Perché sì» e «Punto debole» sono dedotti da regole automatiche. "
+    w.merge_range(1, 0, 1, 10, "«adatto» = passa il filtro della mail a Parigi. «vendita» = vendita con obiettivi numerici, non preferita. «debole» = titolo generico, altra area o 5+ anni richiesti. «Perché sì» e «Punto debole» sono dedotti da regole automatiche. "
                   "Scrivi la tua scelta nella colonna N.", sub)
     w.set_row(1, 30)
     pr = []
     # dal più recente; senza data in fondo al gruppo
-    for o in sorted(sorted(adatti, key=lambda o: o["data"] or "", reverse=True), key=lambda o: {"parigi": 0, "dubbie": 1}.get(o["sezione"], 2)):
+    for o in sorted(sorted(adatti, key=lambda o: o["data"] or "", reverse=True), key=lambda o: {"parigi": 0, "vendita": 1, "dubbie": 2}.get(o["sezione"], 3)):
         if o["sezione"] == "ripiego":
             continue
         a = (d["con"].get(o["id_az"]) or {}).get("az")
         nome = d["con"][o["id_az"]]["nome"] if o["id_az"] in d["con"] else o["azienda"]
         st = d["con"][o["id_az"]]["startup"][0] if o["id_az"] in d["con"] else "incerto"
-        pr.append([o["id_az"], "adatto" if o["sezione"] == "parigi" else "debole", nome, st, o["titolo"], o["sede"], (o["data"] or "non indicata") + (" (aggiornamento)" if o.get("data_tipo") == "aggiornamento" else ""), o["lingua_txt"], o["fit"],
+        pr.append([o["id_az"], {"parigi": "adatto", "vendita": "vendita"}.get(o["sezione"], "debole"), nome, st, o["titolo"], o["sede"], (o["data"] or "non indicata") + (" (aggiornamento)" if o.get("data_tipo") == "aggiornamento" else ""), o["lingua_txt"], o["fit"],
                    o["debole"], DIM[int(a["dim"])] if a else "", "sì" if hashlib.md5(o["url"].strip().encode()).hexdigest() in d["gia"] else "no", o["url"], ""])
     tabella(w, 3, [("ID azienda", 11, wrap), ("Esito", 9, wrap, 1), ("Azienda", 24, boldw), ("Startup", 9, wrap, 1), ("Ruolo", 40, wrap), ("Sede", 26, wrap), ("Pubblicato", 14, wrap),
                    ("Lingua richiesta (testo dell'annuncio)", 46, wrap), ("Perché sì", 34, wrap, 1), ("Punto debole", 40, wrap, 1), ("Dipendenti in Francia", 13, wrap),
@@ -586,7 +587,7 @@ def scrivi(d, uscita):
             ("Dato o giudizio", "Intestazione blu = dato della fonte. Intestazione marrone = classificazione o abbinamento mio."),
             ("Perché non 3 milioni di righe", "Excel si ferma a 1.048.576 righe per foglio. I livelli 0-2 sono conteggi; i nomi partono dalle aziende con almeno 10 dipendenti."),
             ("Startup", "Sì = compare in un elenco pubblico (French Tech Next40/120 e French Tech 2030 del 2026 da dealroom.co, Station F, Y Combinator Francia) oppure nel portafoglio di un fondo ed è nata da meno di 15 anni. No = deduzione da età, dimensione, forma o settore. Incerto = nessuna prova sufficiente. La colonna «Criterio startup» dice quale regola ha deciso. L'assenza dagli elenchi non prova che non sia una startup."),
-            ("Aziende promettenti", "Entrano da sole nella mail se hanno almeno un annuncio a Parigi che passa il filtro, oppure almeno due annunci senza francese obbligatorio, di cui uno di area business, e un settore non improbabile. Non contano il volontariato, gli annunci più vecchi di un anno e poche bacheche finte o duplicate (mappa/bacheche_escluse.csv). Il controllo si ripete ogni settimana. Per toglierne una basta scriverla in dati/promettenti_tolte.txt, o dirlo in chat."),
+            ("Aziende promettenti", "Entrano da sole nella mail se hanno almeno un annuncio a Parigi che passa il filtro, oppure almeno due annunci senza francese obbligatorio, di cui uno di area business ma non di vendita, e un settore non improbabile. Non contano il volontariato, gli annunci più vecchi di un anno e poche bacheche finte o duplicate (mappa/bacheche_escluse.csv). Il controllo si ripete ogni settimana. Per toglierne una basta scriverla in dati/promettenti_tolte.txt, o dirlo in chat."),
             ("Limite: dipendenti", "Il dato è del 2024 e copre la Francia, non la zona. Le startup nate dopo risultano «non dichiarate»."),
             ("Limite: settore", "Il codice NAF lo dichiara l'azienda e spesso è sbagliato: Mistral AI risulta «servizi amministrativi d'ufficio» (82.11Z). Per questo gli annunci non sono filtrati per settore."),
             ("Limite: abbinamento", f"Il collegamento tra bacheca e registro è per nome. Sulle {len(con)} aziende con annunci: alta {fid['alta']}, media {fid['media']}, bassa {fid['bassa']}, nessuna {fid['nessuna']}. Con bassa o nessuna l'ID vale per la bacheca, non per il SIREN."),
