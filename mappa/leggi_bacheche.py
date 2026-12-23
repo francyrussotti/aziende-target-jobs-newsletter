@@ -241,6 +241,7 @@ def leggi(portale, uscita, precedente="precedente"):
 
 def filtra(cartella, uscita, precedente="precedente"):
     import giornaliera as g
+    import mail as m
     import lingue
     out = Path(uscita)
     out.mkdir(parents=True, exist_ok=True)
@@ -285,8 +286,8 @@ def filtra(cartella, uscita, precedente="precedente"):
     esito.update({o["id"]: ("escluso per lingua", m) for o, m in escluse})
     dettagli = [{**{k: o.get(k) for k in ("id", "azienda", "titolo", "sede", "zona", "url", "data", "ats", "slug", "sezione",
                                          "ambiti", "dubbi", "anni", "lingua", "letto")},
-                 "fit": g.testo_fit(o), "debole": g.testo_debole(o), "lingua_txt": g.testo_lingua(o), "ordine": n}
-                for n, o in enumerate(sorted(tenute, key=lambda o: (o["sezione"] != "parigi", g.ordine(o))), 1)]
+                 "fit": m.testo_fit(o), "debole": m.testo_debole(o), "lingua_txt": m.testo_lingua(o), "ordine": n}
+                for n, o in enumerate(sorted(tenute, key=lambda o: (o["sezione"] != "parigi", m.ordine(o))), 1)]
     f = Path(precedente) / "annunci_adatti.json"
     dettagli += [o for o in (json.loads(f.read_text()) if f.exists() else []) if (o["ats"], o["slug"].lower()) in riprese]
     with open(out / "annunci_adatti.json", "w", encoding="utf-8") as f:
