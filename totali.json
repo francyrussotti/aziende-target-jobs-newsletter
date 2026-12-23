@@ -1,0 +1,107 @@
+{
+ "data_file": "2026-12-23",
+ "stabilimenti_idf": 3595736,
+ "stabilimenti_parigi": 1366282,
+ "aziende_idf": 3362138,
+ "aziende_parigi": 1297865,
+ "senza_scheda": 0,
+ "cessate_con_stabilimento_attivo": 13,
+ "nomenclature": [
+  [
+   "NAFRev2",
+   3362135
+  ],
+  [
+   "NAF1993",
+   1
+  ],
+  [
+   "NAP",
+   1
+  ],
+  [
+   "NAFRev1",
+   1
+  ]
+ ],
+ "anno_dipendenti": [
+  [
+   null,
+   2949764
+  ],
+  [
+   "2024",
+   412374
+  ]
+ ],
+ "diffusione": [
+  [
+   "O",
+   2800349
+  ],
+  [
+   "P",
+   561789
+  ]
+ ],
+ "forme_parigi": [
+  [
+   "ditta individuale",
+   516375
+  ],
+  [
+   "società",
+   473128
+  ],
+  [
+   "società civile",
+   152194
+  ],
+  [
+   "associazione",
+   125708
+  ],
+  [
+   "altra forma",
+   23166
+  ],
+  [
+   "società estera",
+   6300
+  ],
+  [
+   "ente pubblico",
+   994
+  ]
+ ],
+ "forme_idf": [
+  [
+   "ditta individuale",
+   1563419
+  ],
+  [
+   "società",
+   1022438
+  ],
+  [
+   "società civile",
+   415663
+  ],
+  [
+   "associazione",
+   291624
+  ],
+  [
+   "altra forma",
+   53108
+  ],
+  [
+   "società estera",
+   9660
+  ],
+  [
+   "ente pubblico",
+   6226
+  ]
+ ]
+}
