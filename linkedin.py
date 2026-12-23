@@ -33,7 +33,7 @@ def _offerta(j):
             "testo": j.get("descriptionText") or "", "fonte": "LinkedIn"}
 
 
-def leggi(token=None):
+def leggi(token=None, massimo=MAX_ANNUNCI):
     """→ (offerte, errore). (None, "") se il token non c'è. Non solleva mai: la mail parte comunque."""
     token = (os.environ.get("APIFY_TOKEN", "") if token is None else token).strip()
     if not token:
@@ -41,10 +41,10 @@ def leggi(token=None):
     try:
         r = requests.post(
             f"https://api.apify.com/v2/acts/{ATTORE}/run-sync-get-dataset-items",
-            params={"maxItems": MAX_ANNUNCI, "maxTotalChargeUsd": MAX_SPESA, "timeout": 240},
+            params={"maxItems": massimo, "maxTotalChargeUsd": MAX_SPESA, "timeout": 240},
             headers={"Authorization": f"Bearer {token}"},      # mai nell'indirizzo: finirebbe nei log
             json={"urls": [url_ricerca(p) for p in RICERCHE], "scrapeCompany": False,
-                  "limitPerSource": MAX_ANNUNCI // len(RICERCHE)},
+                  "limitPerSource": max(1, massimo // len(RICERCHE))},
             timeout=300)
         if r.status_code == 402:
             return [], "credito Apify finito"
@@ -55,9 +55,33 @@ def leggi(token=None):
         dati = r.json()
         if not isinstance(dati, list):
             return [], "risposta di Apify non riconosciuta"
-        offerte = [o for o in (_offerta(j) for j in dati[:MAX_ANNUNCI] if isinstance(j, dict)) if o]
+        offerte = [o for o in (_offerta(j) for j in dati[:massimo] if isinstance(j, dict)) if o]
         if dati and not offerte:
             return [], "risposta di Apify non riconosciuta"
         return offerte, ""
     except (requests.RequestException, ValueError) as e:
         return [], f"Apify non raggiungibile ({e.__class__.__name__})"
+
+
+def prova(massimo):
+    """Legge pochi annunci e stampa titoli e costo dell'ultima lettura. Nessuna email."""
+    offerte, errore = leggi(massimo=massimo)
+    if offerte is None:
+        raise SystemExit("❌ Manca il secret APIFY_TOKEN")
+    print(f"🔗 {len(offerte)} annunci · errore: {errore or 'nessuno'}")
+    for o in offerte:
+        print(f"   • {o['titolo']} | {o['azienda']} | {o['location']} | {o['data']} | "
+              f"{len(o['testo'])} caratteri | {o['url']}")
+    r = requests.get(f"https://api.apify.com/v2/acts/{ATTORE}/runs/last", timeout=30,
+                     headers={"Authorization": f"Bearer {os.environ['APIFY_TOKEN'].strip()}"})
+    if r.ok:
+        d = r.json()["data"]
+        print(f"   stato {d.get('status')} · costo {d.get('usageTotalUsd')} $ · eventi {d.get('chargedEventCounts')} · "
+              f"tetti {({k: v for k, v in (d.get('options') or {}).items() if k.startswith('max')})}")
+    if errore:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    import sys
+    prova(min(int(sys.argv[1]) if len(sys.argv) > 1 else len(RICERCHE), MAX_ANNUNCI))

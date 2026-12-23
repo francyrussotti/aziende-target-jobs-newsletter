@@ -1,0 +1,28 @@
+name: 🔗 Prova LinkedIn
+
+# Legge pochi annunci LinkedIn con Apify e stampa titoli e costo. Consuma credito Apify
+# (circa 0,002 $ ad annuncio). Nessuna email, nessuna modifica allo storico.
+on:
+  workflow_dispatch:
+    inputs:
+      quanti:
+        description: "Annunci da leggere (massimo 15)"
+        default: "3"
+
+permissions:
+  contents: read
+
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests
+      - run: python -u linkedin.py "$QUANTI"
+        env:
+          QUANTI: ${{ inputs.quanti }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
