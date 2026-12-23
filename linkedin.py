@@ -8,6 +8,7 @@ dell'annuncio, mai quelli della persona che lo pubblica.
 """
 import os
 import re
+import time
 from urllib.parse import urlencode
 
 import requests
@@ -69,9 +70,15 @@ def prova(massimo):
     if offerte is None:
         raise SystemExit("❌ Manca il secret APIFY_TOKEN")
     print(f"🔗 {len(offerte)} annunci · errore: {errore or 'nessuno'}")
+    import giornaliera as g
+    scelte = g.scegli(g.candidate_parigi({"offerte": offerte}), g.carica_filtro(), {}, f"{g.adesso():%Y-%m-%d}")
+    tenute, escluse = g.approfondisci(scelte)
+    esito = {o["url"]: f"✅ {o['sezione']} · {g.testo_lingua(o)} · {g.testo_debole(o)}" for o in tenute}
+    esito.update({o["url"]: f"✂️ {motivo}" for o, motivo in escluse})
     for o in offerte:
-        print(f"   • {o['titolo']} | {o['azienda']} | {o['location']} | {o['data']} | "
-              f"{len(o['testo'])} caratteri | {o['url']}")
+        print(f"   • {o['titolo']} | {o['azienda']} | {o['location']} | {o['data']} | {o['url']}\n"
+              f"       {esito.get(o['url'], '✂️ titolo o sede fuori dal filtro')}")
+    time.sleep(20)          # il costo degli annunci viene contato con qualche secondo di ritardo
     r = requests.get(f"https://api.apify.com/v2/acts/{ATTORE}/runs/last", timeout=30,
                      headers={"Authorization": f"Bearer {os.environ['APIFY_TOKEN'].strip()}"})
     if r.ok:
