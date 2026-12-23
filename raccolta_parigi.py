@@ -36,9 +36,10 @@ def conserva_descrizioni(modulo, scartati):
     def passa_filtri(titolo, location, descrizione):
         ultimo.testo = modulo.pulisci_html(descrizione) if descrizione else ""
         ok = filtri(titolo, location, descrizione)
-        # Paris Jobs tiene solo gli annunci in inglese: quelli in italiano qui servono
-        if not ok and modulo.is_paris_location(location) and lingue.lingua_testo(ultimo.testo) == "it":
-            ok = not (modulo._TITOLO_ESCLUSO.search(titolo or "") or modulo.requires_french_hard(ultimo.testo))
+        # Il controllo di lingua di Paris Jobs scarta gli annunci in italiano e qualcuno in inglese
+        # (Aircall "Account Manager Italian Market", 23/12/2026): qui decide lingue.py
+        if not ok and modulo.is_paris_location(location) and lingue.lingua_testo(ultimo.testo) in ("it", "en"):
+            ok = not (modulo._FRANCESE_NEL_TITOLO.search(titolo or "") or modulo._TITOLO_ESCLUSO.search(titolo or "") or modulo.requires_french_hard(ultimo.testo))
         # Scarti da poter ricontrollare nel log: proprio i ruoli più cercati
         if not ok and RE_DA_SPIEGARE.search(titolo or "") and \
                 (modulo.is_paris_location(location) or "ital" in titolo.lower()):

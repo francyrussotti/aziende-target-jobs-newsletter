@@ -195,6 +195,7 @@ class TestRaccoltaParigi(unittest.TestCase):
     def test_descrizione_conservata_e_fonte_rotta(self):
         m = types.SimpleNamespace(pulisci_html=lambda t: t, passa_filtri=lambda t, l, d: d == "testo lungo",
                                   _TITOLO_ESCLUSO=re.compile("senior", re.I),
+                                  _FRANCESE_NEL_TITOLO=re.compile("french", re.I),
                                   _con_azienda=lambda o, s, n: {**o, "azienda": n, "azienda_id": s},
                                   is_paris_location=lambda l: True, requires_french_hard=lambda t: False,
                                   LEVER_SLUGS=["acme"])
