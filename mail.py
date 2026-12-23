@@ -171,13 +171,15 @@ PRIORITA = PREFERITI | {"innovation consulting", "spazio", "energia", "bandi e f
 def ordine(o):
     """Prima il lavoro preferito, poi i settori dell'obiettivo e il mercato italiano. I testi non letti
     e le lingue non chiare vengono dopo."""
-    return (not o.get("letto"), lingua_breve(o)[1], not PREFERITI & set(o["ambiti"]), not (o["open"] or PRIORITA & set(o["ambiti"])),
+    return (not o.get("scelta"), not o.get("letto"), lingua_breve(o)[1], not PREFERITI & set(o["ambiti"]), not (o["open"] or PRIORITA & set(o["ambiti"])),
             "mercato italiano" not in o["ambiti"], (o.get("anni") or 0) >= ANNI_ALTI, len(o["dubbi"]),
             nl.eta_giorni(o.get("data")) or 0)
 
 
 def da_guardare_prima(o):
     """Testo letto, settore o mercato giusto, esperienza alla portata, annuncio non vecchio."""
+    if o.get("scelta") and o["sezione"] == "parigi":
+        return True
     return bool(o["sezione"] == "parigi" and o.get("letto") and (o.get("anni") or 0) < ANNI_ALTI
                 and not any(d.startswith("pubblicata il") or " ma area «" in d for d in o["dubbi"])
                 and (o["open"] or (PRIORITA | {"mercato italiano", "partnership e business development"}) & set(o["ambiti"])))

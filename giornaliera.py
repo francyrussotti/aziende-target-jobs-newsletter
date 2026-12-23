@@ -205,6 +205,8 @@ def scegli(candidate, filtro, viste, oggi):
     passate, nuove, gia_viste = [], [], set()
     for o in candidate:
         e = filtro.valuta(Offerta(oggi, o["azienda"], o["titolo"], o["sede"], o["url"], "", o.get("data", "")))
+        if o.get("scelta"):                # chiesto da Fra (dati/in_attesa.json): non passa dal filtro
+            e.sezione, e.motivo = "Match", "ambito: " + ", ".join(o["scelta"])
         a_parigi = e.citta == "Parigi" or "Parigi" in e.motivo or \
             bool(re.search(r"(?i)\bfranc(e|ia)\b", o["sede"]))
         if e.sezione == "Match" or (e.sezione != "Escluso" and a_parigi):   # il ripiego solo se è un match pieno

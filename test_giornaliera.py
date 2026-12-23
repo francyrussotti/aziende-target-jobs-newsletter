@@ -119,6 +119,14 @@ class TestScelta(unittest.TestCase):
         self.assertEqual(len(self.scegli([offerta("Innovation Consultant", url="https://y.it/4")], viste)), 1)
         self.assertEqual(self.scegli([offerta("Innovation Consultant", sede="Milan", url="https://y.it/5")], viste), [])
 
+    def test_scelta_da_fra_in_cima_una_volta(self):
+        o = {**offerta("Customer Operations Manager", "Streem Energy"), "scelta": ["energia"]}
+        viste = {}
+        r = self.scegli([offerta("Customer Operations Manager", "Streem Energy", url="https://y.it/mappa"), o], viste)
+        self.assertEqual([(x["sezione"], x["ambiti"]) for x in r], [("parigi", ["energia"])])
+        self.assertEqual(mail.dividi([{**r[0], "lingua": None, "letto": False}])[0][0]["titolo"], o["titolo"])
+        self.assertEqual(self.scegli([o], viste), [])
+
     def test_doppione_tra_bacini_vince_la_lista(self):
         r = self.scegli([offerta("Partnerships Manager", "Aircall"),
                          offerta("Partnerships Manager", "Aircall SAS", lista=True, url="https://z.it/1")])
