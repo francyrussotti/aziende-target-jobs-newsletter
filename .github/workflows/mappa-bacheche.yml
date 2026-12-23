@@ -1,0 +1,66 @@
+name: 🗺️ Mappa annunci di Parigi (bacheche pubbliche)
+
+# Legge le bacheche di mappa/bacheche.csv, un portale per job, e tiene gli annunci a
+# Parigi/IDF. Poi applica il filtro della mail. Risultato sul ramo dati-bacheche.
+# Nessun secret, nessuna email, non tocca main né lo storico della mail.
+on:
+  push:
+    branches: [claude/mappa-parigi]
+    paths: [mappa/leggi_bacheche.py, mappa/bacheche.csv, .github/workflows/mappa-bacheche.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mappa-bacheche
+  cancel-in-progress: true
+
+jobs:
+  leggi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        portale: [greenhouse, lever, ashby, workable, smartrecruiters, recruitee, personio, teamtailor, breezy, pinpoint, rippling, bamboohr]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests beautifulsoup4 lxml PyYAML
+      - run: python -m unittest mappa.test_mappa
+      - run: python -u mappa/leggi_bacheche.py leggi ${{ matrix.portale }} "$RUNNER_TEMP/${{ matrix.portale }}.json.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: letture-${{ matrix.portale }}
+          path: ${{ runner.temp }}/${{ matrix.portale }}.json.gz
+          retention-days: 7
+
+  filtra:
+    needs: leggi
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {repository: francyrussotti/jobs-aggregator, path: jobs-aggregator, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests beautifulsoup4 lxml PyYAML
+      - uses: actions/download-artifact@v4
+        with: {pattern: letture-*, path: letture}
+      - run: python -u mappa/leggi_bacheche.py filtra letture "$RUNNER_TEMP/out"
+      - name: Pubblica sul ramo dati-bacheche
+        run: |
+          set -e
+          cd "$RUNNER_TEMP/out"
+          git init -q -b dati-bacheche
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add .
+          git commit -q -m "annunci a Parigi $(date -u +%F)"
+          git push --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" dati-bacheche
