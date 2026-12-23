@@ -174,20 +174,10 @@ def nome_vero(o):
 
 
 def in_attesa():
-    """Annunci trovati fuori dalla lettura del giorno (dati/in_attesa.json), da proporre una volta:
-    dopo l'invio restano nello storico come gli altri. Chi non è più aperto si salta."""
-    out = []
-    for o in nl._leggi_json(IN_ATTESA_FILE, []):
-        try:
-            pagina = tf._get(o["url"], rapida=True).text
-            if re.search(r"(?i)no longer accepting applications|n.accepte plus de candidatures", pagina):
-                continue
-        except tf.NonTrovata:
-            continue
-        except tf.FonteErrore:
-            pass                    # pagina non leggibile: si propone lo stesso
-        out.append(o)
-    return out
+    """Annunci letti fuori dalla lettura del giorno (dati/in_attesa.json), da proporre una volta: dopo
+    l'invio restano nello storico come gli altri. LinkedIn non permette la rilettura automatica della
+    pagina, quindi la mail dice di controllare che siano ancora aperti."""
+    return nl._leggi_json(IN_ATTESA_FILE, [])
 
 
 def candidate_parigi(dati):
@@ -252,7 +242,7 @@ def approfondisci(nuove):
     """Legge le descrizioni: toglie chi chiede il francese o una lingua non parlata, sposta
     tra le poco probabili chi chiede troppa esperienza. → (tenute, escluse)"""
     def leggi(o):
-        if not o.get("testo"):
+        if not o.get("testo") and not o.get("lingua_letta"):
             o.pop("testo", None)
             o["testo"] = tf.descrizione(o)
 

@@ -137,6 +137,8 @@ def testo_debole(o, massimo=None):
         pezzi.append(f"chiede almeno {o['anni']} anni di esperienza")
     if o["sezione"] == "ripiego":
         pezzi.append("non è a Parigi")
+    if o.get("lingua_letta"):
+        pezzi.append("controlla che sia ancora aperto")
     if not o.get("letto"):
         pezzi.append("testo non leggibile: controlla lingua ed esperienza")
     pezzi += [leggibile(d) for d in o["dubbi"]]
