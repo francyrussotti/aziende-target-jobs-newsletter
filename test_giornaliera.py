@@ -1,0 +1,189 @@
+"""Test offline della mail giornaliera: nessuna rete, nessuna email.
+Il filtro è quello vero: serve la cartella di jobs-aggregator (FILTRO_DIR).
+Avvio:  python -m unittest -v test_giornaliera
+"""
+import json
+import os
+import tempfile
+import types
+import unittest
+from unittest import mock
+
+import giornaliera as g
+import newsletter as nl
+import raccolta_parigi as rp
+
+OGGI = "2026-12-23"
+STAT = {"letti": 10, "letti_lista": 4, "letti_parigi": 6, "escluse": 0, "problemi": []}
+LUNGO = "We build great products for our customers across Europe and we are growing fast. " * 12
+
+
+def offerta(titolo, azienda="Acme", sede="Paris", testo=None, lista=False, open=False, url=None):
+    o = {"titolo": titolo, "azienda": azienda, "sede": sede, "url": url or f"https://x.it/{azienda}/{titolo}",
+         "data": "", "lista": lista, "open": open}
+    o["id"] = nl.job_id(azienda, o)
+    if testo is not None:
+        o["testo"] = testo
+    return o
+
+
+class TestDescrizione(unittest.TestCase):
+    def test_anni_richiesti(self):
+        for testo, atteso in [
+            ("You have 2+ years of experience in customer success", 2),
+            ("3-5 years of experience in partnerships", 3),
+            ("Minimum 8 years' experience in sales", 8),
+            ("At least five years of relevant experience", 5),
+            ("Experience: 4 to 6 years in SaaS", 4),
+            ("Over the past 10 years our company gained experience", None),
+            ("We have 15 years of experience in space", None),
+            ("A 2 years contract in Paris", None),
+            ("Fluent in Italian", None),
+        ]:
+            self.assertEqual(g.anni_richiesti(testo), atteso, testo)
+
+    def test_requisito_lingua_citato(self):
+        r = g.requisito_lingua("Join us.\nYou are fluent in English and Italian.\nFrench is a plus.\nParis office")
+        self.assertEqual(r, ["You are fluent in English and Italian.", "French is a plus."])
+        self.assertEqual(g.requisito_lingua("We serve the Italian market from Paris"), [])
+
+
+class TestScelta(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.filtro = g.carica_filtro()
+
+    def scegli(self, offerte, viste=None):
+        return g.scegli(offerte, self.filtro, {} if viste is None else viste, OGGI)
+
+    def test_sezioni(self):
+        r = {o["titolo"]: o["sezione"] for o in self.scegli([
+            offerta("Partnerships Manager"),
+            offerta("Account Manager Italian Market"),
+            offerta("Strategy Analyst"),
+            offerta("Consultant", azienda="Novaspace", lista=True, open=True),
+            offerta("Innovation Consultant", sede="Milan"),
+            offerta("Innovation Consultant Berlin", sede="Berlin"),
+            offerta("Software Engineer"),
+            offerta("Partnerships Intern")])}
+        self.assertEqual(r, {"Partnerships Manager": "parigi", "Account Manager Italian Market": "parigi",
+                             "Strategy Analyst": "dubbie", "Consultant": "parigi",
+                             "Innovation Consultant": "ripiego"})
+
+    def test_una_volta_sola(self):
+        viste = {}
+        o = offerta("Partnerships Manager")
+        self.assertEqual(len(self.scegli([o], viste)), 1)
+        self.assertEqual(self.scegli([o], viste), [])
+        # Ripubblicata con un altro link mentre la prima è ancora aperta
+        self.assertEqual(self.scegli([o, offerta("Partnerships Manager", url="https://y.it/2")], viste), [])
+
+    def test_doppione_tra_bacini_vince_la_lista(self):
+        r = self.scegli([offerta("Partnerships Manager", "Aircall"),
+                         offerta("Partnerships Manager", "Aircall SAS", lista=True, url="https://z.it/1")])
+        self.assertEqual([o["lista"] for o in r], [True])
+
+
+class TestApprofondisci(unittest.TestCase):
+    def prova(self, testo):
+        o = {**offerta("Partnerships Manager", testo=testo), "sezione": "parigi", "ambiti": ["x"], "dubbi": []}
+        return g.approfondisci([o])
+
+    def test_francese_obbligatorio_fuori(self):
+        tenute, escluse = self.prova(LUNGO + "\nYou are fluent in French and English.")
+        self.assertEqual((len(tenute), len(escluse)), (0, 1))
+
+    def test_francese_gradito_resta(self):
+        tenute, _ = self.prova(LUNGO + "\nFluent in English. French is a plus.")
+        self.assertIn("French is a plus", g.testo_lingua(tenute[0]))
+
+    def test_troppa_esperienza_in_fondo(self):
+        tenute, _ = self.prova(LUNGO + "\nYou bring 8+ years of experience in sales.")
+        self.assertEqual((tenute[0]["sezione"], tenute[0]["anni"]), ("dubbie", 8))
+
+    def test_testo_mancante_dichiarato(self):
+        with mock.patch.object(g.tf, "descrizione", return_value=""):
+            tenute, _ = self.prova("")
+        self.assertEqual(g.testo_lingua(tenute[0]), "non verificata")
+        self.assertIn("non leggibile", g.testo_debole(tenute[0]))
+
+
+class TestEmail(unittest.TestCase):
+    def test_html_e_oggetto(self):
+        o = {**offerta("Partnerships <Manager>", testo=""), "sezione": "parigi", "ambiti": ["mercato italiano"],
+             "dubbi": [], "lingua": ["Fluent in English"], "letto": True, "anni": 2}
+        html = g.genera_html([o], STAT)
+        self.assertIn("Partnerships &lt;Manager&gt;", html)
+        self.assertIn("«Fluent in English»", html)
+        self.assertIn("1 nuova offerta", g.oggetto([o]))
+
+    def test_vuota(self):
+        self.assertIn("Nessuna offerta nuova oggi", g.genera_html([], STAT))
+        self.assertIn("nessuna offerta nuova", g.oggetto([]))
+
+
+class TestRun(unittest.TestCase):
+    """Una mail al giorno; storico salvato solo se la mail è partita."""
+
+    def lancia(self, seen, invio="ok", argv=(), parigi=None):
+        parigi = parigi or {"offerte": [{"titolo": "Partnerships Manager", "azienda": "Acme", "location": "Paris",
+                                         "url": "https://x.it/1", "testo": LUNGO}], "conteggi": {}, "errori": {}}
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, "seen.json")
+            with open(f, "w") as h:
+                json.dump(seen, h)
+            filtro = g.carica_filtro()
+            with mock.patch.object(nl, "SEEN_FILE", f), mock.patch.object(nl, "raccogli", return_value=[]), \
+                 mock.patch.object(g, "leggi_parigi", return_value=parigi), \
+                 mock.patch.object(g, "carica_filtro", return_value=filtro), \
+                 mock.patch.object(g, "ANTEPRIMA_FILE", os.path.join(d, "a.html")), \
+                 mock.patch.object(nl, "invia_email", return_value=invio) as invia, \
+                 mock.patch.object(g.sys, "argv", ["giornaliera.py", *argv]):
+                try:
+                    g.main()
+                    codice = 0
+                except SystemExit as e:
+                    codice = e.code
+            with open(f) as h:
+                return codice, invia.call_count, json.load(h)
+
+    def test_invia_e_salva(self):
+        codice, invii, seen = self.lancia({"ids": {}})
+        self.assertEqual((codice, invii, len(seen["proposte"])), (0, 1, 1))
+        self.assertEqual(self.lancia(seen)[1], 0)           # secondo avvio nello stesso giorno
+
+    def test_invio_fallito_non_salva(self):
+        codice, _, seen = self.lancia({"ids": {}}, invio="auth")
+        self.assertEqual(codice, 1)
+        self.assertNotIn("proposte", seen)
+
+    def test_anteprima_non_invia(self):
+        codice, invii, seen = self.lancia({"ids": {}}, argv=["--anteprima"])
+        self.assertEqual((codice, invii), (0, 0))
+        self.assertNotIn("ultimo_invio", seen)
+
+    def test_rete_caduta(self):
+        codice, invii, _ = self.lancia({"ids": {}}, parigi={"offerte": [], "conteggi": {}, "errori": {"x": "y"}})
+        self.assertEqual((codice, invii), (1, 0))
+
+
+class TestRaccoltaParigi(unittest.TestCase):
+    def test_descrizione_conservata_e_fonte_rotta(self):
+        m = types.SimpleNamespace(pulisci_html=lambda t: t, passa_filtri=lambda t, l, d: True,
+                                  _con_azienda=lambda o, s, n: {**o, "azienda": n, "azienda_id": s})
+
+        def buona():
+            m.passa_filtri("T", "Paris", "testo lungo")
+            return [m._con_azienda({"titolo": "T"}, "acme", "Acme")]
+
+        def rotta():
+            raise ValueError("x")
+        for _, f in rp.FONTI:
+            setattr(m, f, buona if f == "scrape_lever" else rotta)
+        r = rp.raccogli(m)
+        self.assertEqual(r["offerte"][0]["testo"], "testo lungo")
+        self.assertEqual((r["conteggi"], len(r["errori"])), ({"Lever": 1}, len(rp.FONTI) - 1))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -16,5 +16,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install requests beautifulsoup4 lxml
-      - run: python -m unittest -v test_newsletter
+      # Il filtro della mail giornaliera sta in jobs-aggregator
+      - uses: actions/checkout@v4
+        with: {repository: francyrussotti/jobs-aggregator, path: jobs-aggregator, persist-credentials: false}
+      - run: pip install requests beautifulsoup4 lxml PyYAML
+      - run: python -m unittest -v test_newsletter test_giornaliera

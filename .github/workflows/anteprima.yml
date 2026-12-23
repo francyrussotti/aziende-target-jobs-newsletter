@@ -1,0 +1,32 @@
+name: 👀 Anteprima mail giornaliera
+
+# Genera la mail del giorno con annunci reali senza inviarla e senza toccare lo storico
+# (il job non riceve nessun secret). L'HTML resta tra gli artifact della run e nel log,
+# compresso, tra le righe ANTEPRIMA|.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["giornaliera.py", "raccolta_parigi.py", ".github/workflows/anteprima.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  anteprima:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {repository: francyrussotti/jobs-aggregator, path: jobs-aggregator, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: francyrussotti/francyrussotti-paris, path: francyrussotti-paris, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: python -u giornaliera.py --anteprima
+      - run: gzip -9c anteprima.html | base64 -w 3000 | sed 's/^/ANTEPRIMA|/'
+      - uses: actions/upload-artifact@v4
+        with: {name: anteprima, path: anteprima.html}
