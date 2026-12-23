@@ -35,6 +35,7 @@ import promettenti
 FILTRO_DIR = os.environ.get("FILTRO_DIR", "jobs-aggregator")
 PARIGI_DIR = os.environ.get("PARIGI_DIR", "francyrussotti-paris")
 ANTEPRIMA_FILE = "anteprima.html"
+PAGINE_DIR = "annunci"
 IN_ATTESA_FILE = os.path.join(nl.DIR, "in_attesa.json")
 TIMEOUT_PARIGI = 25 * 60
 
@@ -351,12 +352,7 @@ def main():
           f"{len(stat['problemi'])} fonti non lette · Parigi: {parigi['conteggi']} {parigi['errori']} · "
           f"LinkedIn: {'saltato, manca APIFY_TOKEN' if da_linkedin is None else errore_linkedin or len(social)}")
 
-    html, nuove, rinviate = mail.componi(nuove, stat)
-    if rinviate:
-        print(f"✂️  Mail piena: {len(rinviate)} annunci rinviati alla prossima")
-        fuori = {_chiave(o) for o in rinviate}
-        viste = {} if anteprima else dict(seen.get("proposte") or {})
-        scegli([o for o in tutte if _chiave(o) not in fuori], filtro, viste, oggi)     # le rinviate non sono viste
+    html = mail.genera_html(nuove, stat)
     if anteprima:
         # Seconda esecuzione sugli stessi annunci e confronto con le mail già partite
         ripetuti = scegli(tutte, filtro, dict(viste), oggi)
@@ -378,6 +374,11 @@ def main():
         print(f"❌ Run FALLITA: invio email: {stato}. Storico non aggiornato, si riprova alla prossima run")
         sys.exit(1)
 
+    altri = mail.pagina_altri(nuove)
+    if altri:                       # la mail la collega: il workflow la pubblica subito dopo l'invio
+        os.makedirs(PAGINE_DIR, exist_ok=True)
+        with open(os.path.join(PAGINE_DIR, f"{oggi}.md"), "w", encoding="utf-8") as f:
+            f.write(altri)
     limite = f"{adesso() - timedelta(days=nl.GIORNI_OBLIO):%Y-%m-%d}"
     seen["proposte"] = {i: g for i, g in sorted(viste.items()) if g >= limite}
     # "storico" serve anche al riepilogo del lunedì di jobs-aggregator
@@ -388,9 +389,8 @@ def main():
     seen["ultima_run"] = seen["ultimo_invio"] = oggi
     nl.salva_seen(seen)
     if os.path.exists(IN_ATTESA_FILE):
-        restano = [o for o in in_attesa() if o["url"] in {r["url"] for r in rinviate}]
         with open(IN_ATTESA_FILE, "w", encoding="utf-8") as f:
-            json.dump(restano, f, ensure_ascii=False)
+            f.write("[]\n")
     print(f"💾 Storico salvato ({len(seen['proposte'])} offerte proposte)")
 
 

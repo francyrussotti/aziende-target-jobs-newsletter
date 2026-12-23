@@ -14,7 +14,7 @@ import newsletter as nl
 NOME = "Paris Calling"
 
 ANNI_ALTI, ANNI_TROPPI = 3, 5     # punto debole / in fondo tra le poco probabili
-MAX_PRIME = 5                     # schede in alto
+MAX_ANNUNCI = 10                  # nella mail; gli altri nella pagina collegata
 MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto",
         "settembre", "ottobre", "novembre", "dicembre"]
 GIORNI = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"]
@@ -31,12 +31,20 @@ def adesso():
 def azienda_breve(nome):
     """"Aircall.io, Inc." → "Aircall"; "Novaspace GMBH" → "Novaspace"."""
     n = re.sub(r"(?i)[,\s]+(inc|gmbh|sas|sa|srl|spa|ltd|llc|bv)\.?$", "", nome.strip())
-    return re.sub(r"(?i)\.(io|com)$", "", n) or nome
+    n = re.sub(r"(?i)\.(io|com)$", "", n) or nome
+    if n.isupper() and " " in n:
+        n = n.title()
+    return n[0].upper() + n[1:]
+
+
+RUMORE = re.compile(r"(?i)\s*[\[(](?:[hfmwdx](?:/[hfmwdxnb]+)+|all genders|paris|cdi|cdd)[\])]|\s+[hfmw](?:/[hfmwdxnb]+)+$")
 
 
 def titolo_breve(titolo):
-    """Senza la città in coda: la mail è già su Parigi."""
-    return re.sub(r"(?i)\s*[-–|,]\s*(paris|france)\s*$", "", re.sub(r"\s+", " ", titolo).strip()) or titolo
+    """Senza sigle di genere e senza la città: la mail è già su Parigi."""
+    t = RUMORE.sub("", re.sub(r"\s+", " ", titolo).strip())
+    t = re.sub(r"(?i)\s*[-–|,]\s*(paris( office)?|france|remote-first)\s*$", "", t).strip(" -–")
+    return t or titolo
 
 
 def sede_breve(o):
@@ -110,19 +118,25 @@ def testo_lingua(o):
     return " / ".join(f"«{f}»" for f in o["lingua"])
 
 
-def testo_fit(o):
-    pezzi = ["mercato italiano"] if "mercato italiano" in o["ambiti"] else []
-    ambiti = [a for a in o["ambiti"] if a != "mercato italiano"]
-    if "partnership e business development" in ambiti and "business development" in ambiti:
-        ambiti.remove("business development")
-    pezzi += ["innovazione" if a == "innovation consulting" else a for a in ambiti]
-    if o["open"]:
-        pezzi.append("azienda di open innovation")
-    elif o["lista"]:
-        pezzi.append("azienda della tua lista")
-    if o.get("anni") and o["anni"] < ANNI_ALTI:
-        pezzi.append(f"bastano {o['anni']} anni di esperienza" if o["anni"] > 1 else "basta 1 anno di esperienza")
-    return ", ".join(dict.fromkeys(pezzi)) or "nessun ambito cercato nel titolo"
+# Che lavoro è, in parole semplici. L'ordine conta: se ne mostrano due al massimo
+COSA = [("innovation consulting", "Consulenza sull'innovazione"), ("bandi e fondi", "Bandi e finanziamenti"),
+        ("gare e offerte", "Gare e offerte"), ("open innovation e startup", "Lavoro con le startup"),
+        ("vc portfolio/platform", "Fondi di investimento"), ("analisi di startup e mercati", "Analisi di aziende e mercati"),
+        ("struttura di startup", "Processi e organizzazione interna"), ("spazio", "Settore spazio"), ("energia", "Settore energia"),
+        ("partnership e business development", "Accordi con aziende partner"), ("business development", "Sviluppo commerciale"),
+        ("customer success", "Assistenza ai clienti dopo l'acquisto"), ("growth", "Crescita dell'azienda"),
+        ("progetti e fondi", "Gestione di progetti")]
+
+
+def cosa(o):
+    """Una riga: che lavoro è."""
+    pezzi = [t for a, t in COSA if a in o["ambiti"]]
+    if {"partnership e business development", "business development"} <= set(o["ambiti"]):
+        pezzi.remove("Sviluppo commerciale")
+    pezzi = pezzi[:2]
+    if "mercato italiano" in o["ambiti"]:
+        pezzi = pezzi[:1] + ["Mercato italiano"]
+    return ". ".join(pezzi) + "." if pezzi else ""
 
 
 def leggibile(dubbio):
@@ -197,173 +211,108 @@ def _per_data(offerte):
 
 
 def dividi(offerte):
-    """→ (prime, altre, senza data, ripiego, vendita, poco probabili), nell'ordine in cui si numerano.
-    Le prime sono scelte per fit; ogni gruppo è poi in ordine di data."""
-    parigi = sorted((o for o in offerte if o["sezione"] == "parigi"), key=ordine)
-    prime = [o for o in parigi if da_guardare_prima(o)][:MAX_PRIME]
-    altre = _per_data(o for o in parigi if not any(o is p for p in prime))
-    return (_per_data(prime), [o for o in altre if o.get("data")], [o for o in altre if not o.get("data")],
-            _per_data(o for o in offerte if o["sezione"] == "ripiego"),
-            _per_data(o for o in offerte if o["sezione"] == "vendita"),
-            _per_data(o for o in offerte if o["sezione"] == "dubbie"))
+    """→ (nella mail, [(gruppo, offerte)] per la pagina collegata). Nella mail solo i ruoli di Parigi
+    più adatti, al massimo MAX_ANNUNCI: con 60 annunci Fra non capiva niente (23/12)."""
+    parigi = sorted((o for o in offerte if o["sezione"] == "parigi"), key=lambda o: (not da_guardare_prima(o), ordine(o)))
+    # "Project Manager" e basta: settore ignoto, quasi mai adatto → nella pagina
+    vaghi = [o for o in parigi if set(o["ambiti"]) == {"progetti e fondi"}]
+    parigi = [o for o in parigi if not any(o is v for v in vaghi)]
+    gruppi = [("Altri a Parigi", parigi[MAX_ANNUNCI:] + vaghi)] + [
+        (nome, [o for o in offerte if o["sezione"] == s])
+        for s, nome in (("ripiego", "Fuori Parigi"), ("vendita", "Vendita"), ("dubbie", "Poco probabili"))]
+    return _per_data(parigi[:MAX_ANNUNCI]), [(nome, _per_data(g)) for nome, g in gruppi if g]
 
 
 # ------------------------------------------------------------
-#  Email
+#  Email e pagina con gli altri annunci
 # ------------------------------------------------------------
 
-def _nuovi(n):
-    return "1 annuncio nuovo" if n == 1 else f"{n} annunci nuovi"
+PAGINA = "annunci/{giorno}.md"
+URL_PAGINA = "https://github.com/francyrussotti/aziende-target-jobs-newsletter/blob/main/" + PAGINA
+
+
+def _annunci(n):
+    return "1 annuncio" if n == 1 else f"{n} annunci"
 
 
 def oggetto(offerte):
-    prime, altre, senza_data, ripiego, vendita, _ = dividi(offerte)
-    tutti = prime + altre + senza_data + ripiego + vendita
-    if not tutti:
+    scelti, _ = dividi(offerte)
+    if not scelti:
         return f"{NOME}: niente di nuovo oggi"
-    nomi = list(dict.fromkeys(azienda_breve(o["azienda"]) for o in tutti))
-    return f"{NOME}: {_nuovi(len(tutti))} ({', '.join(nomi[:3])}{'…' if len(nomi) > 3 else ''})"
+    nomi = list(dict.fromkeys(azienda_breve(o["azienda"]) for o in scelti))
+    return f"{NOME}: {_annunci(len(scelti))} ({', '.join(nomi[:3])}{'…' if len(nomi) > 3 else ''})"
 
 
-SANS = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;"
-SERIF = "font-family:Georgia,'Times New Roman',serif;"
-INK, GRIGIO, LINEA, BLU, ROSSO = "#14213d", "#4b5563", "#dfe3ea", "#1f3a93", "#c8102e"
+def pagina_altri(offerte):
+    """Markdown con gli annunci rimasti fuori dalla mail, "" se non ce ne sono."""
+    _, gruppi = dividi(offerte)
+    if not gruppi:
+        return ""
+    righe = [f"# Altri annunci del {adesso():%d/%m/%Y}", ""]
+    for nome, gruppo in gruppi:
+        righe += [f"## {nome}", ""]
+        for o in gruppo:
+            titolo = re.sub(r"[\[\]|]", " ", titolo_breve(o["titolo"])).strip()
+            dove = f" ({sede_breve(o)})" if o["sezione"] == "ripiego" else ""
+            righe.append(f"- [{titolo}]({o['url']}), {azienda_breve(o['azienda'])}{dove}. "
+                         f"{lingua_breve(o)[0]}, {quando(o)}")
+        righe.append("")
+    return "\n".join(righe)
 
 
-def _etichetta(testo, attenzione):
-    fondo, colore = ("#fde9c9", "#7a4100") if attenzione else ("#dcefe3", "#14532d")
-    return (f'<span style="display:inline-block;padding:3px 9px;border-radius:4px;background:{fondo};color:{colore};'
-            f'{SANS}font-size:13px;line-height:18px;font-weight:600;">{"⚠ " if attenzione else ""}{html_lib.escape(testo)}</span>')
+FONT = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;"
+SCURO = """<style>@media (prefers-color-scheme:dark){
+.fondo{background:#16181d!important}.testo{color:#f1f3f5!important}.grigio{color:#b4bac4!important}
+.link{color:#8ab4ff!important}.linea{border-color:#3a3f48!important}}</style>"""
 
 
-def _riga(nome, testo):
-    return (f'<tr><td valign="top" width="64" style="padding:3px 0;{SANS}font-size:15px;line-height:21px;font-weight:700;'
-            f'color:{INK};">{nome}</td><td valign="top" style="padding:3px 0;{SANS}font-size:15px;line-height:21px;'
-            f'color:{GRIGIO};">{html_lib.escape(testo[:1].upper() + testo[1:])}</td></tr>')
-
-
-def _meta(o):
-    pezzi = [sede_breve(o), quando(o)]
-    return " · ".join(html_lib.escape(p) for p in pezzi if p)
-
-
-def _scheda(numero, o):
+def _annuncio(o):
     esc = html_lib.escape
-    url = esc(o["url"] or "#")
+    url, (lingua, incerta) = esc(o["url"] or "#"), lingua_breve(o)
+    if not incerta:
+        lingua = "Lingua: " + lingua[0].lower() + lingua[1:]
+    riga = f"{FONT}font-size:16px;line-height:23px;"
+    if o.get("anni"):
+        lingua += "<br>Esperienza: almeno " + ("1 anno" if o["anni"] == 1 else f"{o['anni']} anni")
+    dove = "" if sede_breve(o) == "Parigi" else f" · {esc(sede_breve(o))}"
+    aperto = "" if not o.get("lingua_letta") else " Controlla che sia ancora aperto."
     return f"""
-  <tr><td style="padding:0 0 16px;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid {LINEA};border-radius:8px;">
-      <tr><td style="padding:18px 18px 16px;">
-        <div style="{SANS}font-size:14px;line-height:20px;color:{GRIGIO};"><strong style="color:{INK};">{esc(azienda_breve(o['azienda']))}</strong> · {_meta(o)}</div>
-        <div style="padding:4px 0 10px;"><a href="{url}" style="{SERIF}font-size:22px;line-height:27px;font-weight:700;color:{INK};text-decoration:none;">{numero}. {esc(titolo_breve(o['titolo']))}</a></div>
-        {_etichetta(*lingua_breve(o))}
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:10px 0 14px;">{_riga("Pro", testo_fit(o))}{_riga("Contro", testo_debole(o, 2))}</table>
-        <a href="{url}" style="display:inline-block;padding:11px 18px;border-radius:6px;background:{BLU};color:#ffffff;{SANS}font-size:15px;line-height:20px;font-weight:700;text-decoration:none;">Apri l'annuncio</a>
-      </td></tr>
-    </table>
+  <tr><td class="linea" style="padding:20px 0;border-top:1px solid #d9dde3;">
+    <a href="{url}" class="link" style="{FONT}font-size:19px;line-height:25px;font-weight:700;color:#1a4fc4;text-decoration:none;">{esc(titolo_breve(o['titolo']))}</a>
+    <div class="testo" style="{riga}color:#1c2430;font-weight:600;padding-top:3px;">{esc(azienda_breve(o['azienda']))}{dove}</div>
+    <div class="testo" style="{riga}color:#1c2430;padding-top:8px;">{esc(cosa(o) + aperto)}</div>
+    <div class="testo" style="{riga}color:#1c2430;">{lingua}</div>
+    <div class="grigio" style="{riga}color:#5a6472;">{quando(o).capitalize()}</div>
   </td></tr>"""
-
-
-def _compatta(numero, o):
-    esc = html_lib.escape
-    return f"""
-  <tr><td style="padding:14px 0;border-top:1px solid {LINEA};">
-    <a href="{esc(o['url'] or '#')}" style="{SANS}font-size:16px;line-height:22px;font-weight:700;color:{BLU};text-decoration:underline;">{numero}. {esc(titolo_breve(o['titolo']))}</a>
-    <div style="{SANS}font-size:14px;line-height:20px;color:{GRIGIO};padding:2px 0 7px;"><strong style="color:{INK};">{esc(azienda_breve(o['azienda']))}</strong> · {_meta(o)}</div>
-    {_etichetta(*lingua_breve(o))}
-    <div style="{SANS}font-size:14px;line-height:20px;color:{GRIGIO};padding-top:7px;"><strong style="color:{INK};">Pro:</strong> {esc(testo_fit(o))}. <strong style="color:{INK};">Contro:</strong> {esc(testo_debole(o, 2))}.</div>
-  </td></tr>"""
-
-
-def _minima(numero, o):
-    esc = html_lib.escape
-    motivo = (f"chiede almeno {o['anni']} anni" if (o.get("anni") or 0) >= ANNI_TROPPI
-              else "altra area" if any(" ma area «" in d for d in o["dubbi"]) else "titolo generico")
-    return (f'<tr><td style="padding:5px 0;{SANS}font-size:14px;line-height:20px;color:{GRIGIO};">{numero}. '
-            f'<a href="{esc(o["url"] or "#")}" style="color:{BLU};">{esc(titolo_breve(o["titolo"]))}</a>, '
-            f'{esc(azienda_breve(o["azienda"]))}, {quando(o)}: {motivo}</td></tr>')
-
-
-def _titolo_sezione(testo, nota=""):
-    nota = f'<div style="{SANS}font-size:14px;line-height:20px;color:{GRIGIO};padding-top:2px;">{html_lib.escape(nota)}</div>' if nota else ""
-    return (f'<tr><td style="padding:22px 0 12px;"><div style="{SERIF}font-size:20px;line-height:26px;font-weight:700;'
-            f'color:{INK};">{html_lib.escape(testo)}</div>{nota}</td></tr>')
-
-
-def componi(offerte, stat):
-    """→ (html, offerte dentro la mail, offerte rinviate). Gmail taglia i messaggi oltre ~102 KB: chi
-    non ci sta, partendo dal fondo, va nella mail successiva invece di perdersi."""
-    ordinate = sum(dividi(offerte), [])
-    n = len(ordinate)
-    while True:
-        html = genera_html(ordinate[:n], {**stat, "rinviate": len(ordinate) - n})
-        if n == 0 or len(html.encode("utf-8")) <= nl.MAX_EMAIL_BYTES:
-            return html, ordinate[:n], ordinate[n:]
-        n -= max(1, (len(ordinate)) // 50)
 
 
 def genera_html(offerte, stat):
     esc = html_lib.escape
     d = adesso()
-    oggi = f"{GIORNI[d.weekday()]} {d.day} {MESI[d.month - 1]}"
-    prime, altre, senza_data, ripiego, vendita, dubbie = dividi(offerte)
-    tutti = prime + altre + senza_data + ripiego + vendita
-    numero, corpo = 0, ""
-    for titolo, nota, gruppo, stile in [
-        ("Da guardare per primi", "", prime, _scheda),
-        ("Gli altri a Parigi" if prime else "A Parigi", "Dal più recente.", altre, _compatta),
-        ("Senza data di pubblicazione", "L'annuncio non la riporta: potrebbero essere vecchi.", senza_data, _compatta),
-        ("Fuori Parigi", "Solo come ripiego.", ripiego, _compatta),
-        ("Vendita", "Clienti o partner da convincere con obiettivi numerici: non è il lavoro che preferisci.", vendita, _compatta),
-        ("Poco probabili", "Titolo generico, altra area o troppa esperienza richiesta.", dubbie, _minima)]:
-        if not gruppo:
-            continue
-        corpo += _titolo_sezione(titolo, nota)
-        for o in gruppo:
-            numero += 1
-            corpo += stile(numero, o)
-
-    letti = f"{stat['letti']:,}".replace(",", ".")
-    da_verificare = sum(lingua_breve(o)[1] for o in tutti)
-    if tutti:
-        testata = _nuovi(len(tutti))
-        riassunto = ("Lingua chiara in tutti." if not da_verificare else
-                     f"⚠ Lingua da controllare in {da_verificare} su {len(tutti)}.")
-        riassunto += " Scegli per numero, scrivendo a Claude nel progetto."
-    else:
-        testata = "Niente di nuovo oggi"
-        riassunto = f"{letti} annunci letti, nessuno nuovo adatto a te."
-    note = []
+    scelti, gruppi = dividi(offerte)
+    altri = sum(len(g) for _, g in gruppi)
+    oggi = f"{GIORNI[d.weekday()].capitalize()} {d.day} {MESI[d.month - 1]}"
+    testata = f"{oggi}. {_annunci(len(scelti))} per te." if scelti else f"{oggi}. Niente di nuovo oggi."
+    riga = f"{FONT}font-size:16px;line-height:23px;"
+    fondo = ""
+    if altri:
+        meno = "1 altro annuncio meno adatto" if altri == 1 else f"altri {altri} annunci meno adatti"
+        url = URL_PAGINA.format(giorno=f"{d:%Y-%m-%d}")
+        fondo += (f'<tr><td class="linea" style="padding:20px 0;border-top:1px solid #d9dde3;{riga}">'
+                  f'<a href="{url}" class="link" style="color:#1a4fc4;">Vedi {meno}</a></td></tr>')
     if stat.get("linkedin"):
-        note.append(f"LinkedIn non letto oggi: {stat['linkedin']}.")
-    if tutti:
-        fonti = f"{letti} annunci letti" + (f", di cui {stat['letti_linkedin']} da LinkedIn" if stat.get("letti_linkedin") else "") + "."
-        note.append(fonti + (f" {stat['escluse']} esclusi per la lingua." if stat["escluse"] else ""))
-    if stat.get("rinviate"):
-        note.append("1 altro annuncio nella prossima mail." if stat["rinviate"] == 1 else
-                    f"Altri {stat['rinviate']} annunci nella prossima mail: qui non ci stavano.")
-    if stat["problemi"]:
-        nomi = [azienda_breve(n) for n in stat["problemi"]]
-        note.append(f"Fonti non lette oggi: {', '.join(nomi[:4])}" + (f" e altre {len(nomi) - 4}." if len(nomi) > 4 else "."))
-    if tutti:
-        note.append("Motivi e punti deboli sono dedotti in automatico dal testo.")
-    anteprima = "; ".join(f"{azienda_breve(o['azienda'])}, {titolo_breve(o['titolo'])}" for o in tutti[:3]) or riassunto
+        fondo += f'<tr><td class="grigio" style="{riga}color:#5a6472;">LinkedIn non letto oggi: {esc(stat["linkedin"])}.</td></tr>'
+    anteprima = "; ".join(f"{azienda_breve(o['azienda'])}, {titolo_breve(o['titolo'])}" for o in scelti[:3]) or testata
     return f"""<!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>{esc(NOME)}</title></head>
-<body style="margin:0;padding:0;background:#ffffff;">
+<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>{esc(NOME)}</title>{SCURO}</head>
+<body class="fondo" style="margin:0;padding:0;background:#ffffff;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">{esc(anteprima)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff">
-  <tr><td align="center">
-    <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;">
-      <tr><td style="height:6px;line-height:6px;font-size:0;background:{ROSSO};">&nbsp;</td></tr>
-      <tr><td style="padding:22px 20px 0;">
-        <div style="{SERIF}font-size:32px;line-height:36px;font-weight:700;color:{INK};">{esc(NOME)}</div>
-        <div style="{SANS}font-size:15px;line-height:22px;color:{GRIGIO};padding-top:4px;">{oggi} · <strong style="color:{INK};">{testata}</strong></div>
-        <div style="{SANS}font-size:15px;line-height:22px;color:{GRIGIO};padding-top:8px;">{esc(riassunto)}</div>
-      </td></tr>
-      <tr><td style="padding:0 20px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">{corpo}</table></td></tr>
-      <tr><td style="padding:22px 20px 32px;{SANS}font-size:13px;line-height:19px;color:{GRIGIO};">{'<br>'.join(esc(n) for n in note)}</td></tr>
-    </table>
-  </td></tr>
-</table></body></html>"""
+<table role="presentation" class="fondo" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;"><tr><td align="center">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;"><tr><td style="padding:24px 20px 32px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+  <tr><td style="padding-bottom:20px;">
+    <div class="testo" style="{FONT}font-size:26px;line-height:32px;font-weight:700;color:#1c2430;">{esc(NOME)}</div>
+    <div class="grigio" style="{riga}color:#5a6472;">{testata}</div>
+  </td></tr>{''.join(_annuncio(o) for o in scelti)}{fondo}
+</table></td></tr></table></td></tr></table></body></html>"""

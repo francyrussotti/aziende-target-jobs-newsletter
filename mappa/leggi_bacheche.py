@@ -286,7 +286,7 @@ def filtra(cartella, uscita, precedente="precedente"):
     esito.update({o["id"]: ("escluso per lingua", m) for o, m in escluse})
     dettagli = [{**{k: o.get(k) for k in ("id", "azienda", "titolo", "sede", "zona", "url", "data", "ats", "slug", "sezione",
                                          "ambiti", "dubbi", "anni", "lingua", "letto")},
-                 "fit": m.testo_fit(o), "debole": m.testo_debole(o), "lingua_txt": m.testo_lingua(o), "ordine": n}
+                 "fit": m.cosa(o), "debole": m.testo_debole(o), "lingua_txt": m.testo_lingua(o), "ordine": n}
                 for n, o in enumerate(sorted(tenute, key=lambda o: (o["sezione"] != "parigi", m.ordine(o))), 1)]
     f = Path(precedente) / "annunci_adatti.json"
     dettagli += [o for o in (json.loads(f.read_text()) if f.exists() else []) if (o["ats"], o["slug"].lower()) in riprese]

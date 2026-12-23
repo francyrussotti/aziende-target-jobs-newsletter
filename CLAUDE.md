@@ -12,6 +12,7 @@ Parigi (priorità massima), poi Italia. Lingua: italiano.
   settimane. `newsletter.py` resta per le funzioni comuni (fonti, storico, invio) e per `--prova`;
   il suo main settimanale non è più usato dai workflow. Le note sotto sulla cadenza settimanale sono storia.
 - La mail si chiama **Paris Calling** (nome in un solo punto: `mail.NOME`; grafica in `mail.py`). Il repo non si rinomina.
+  Dal 23/12, perché Fra non la capiva: al massimo 10 annunci, un solo formato, niente etichette né gruppi; gli altri in `annunci/AAAA-MM-GG.md`, collegata in fondo.
 - Ogni giorno solo annunci mai inviati (chiesto da Fra il 23/12): `seen["proposte"]` tiene link e azienda+titolo, salvati solo
   se la mail è partita. `dati/in_attesa.json`: annunci trovati a mano da proporre una volta, svuotato dopo l'invio.
 - Aziende promettenti (chiesto da Fra il 23/12): entrano da sole nella mail dalla mappa di Parigi (`mappa/README.md`,

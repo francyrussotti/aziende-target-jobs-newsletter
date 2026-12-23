@@ -180,9 +180,9 @@ class TestEmail(unittest.TestCase):
              "dubbi": [], "lingua": ["Fluent in English"], "letto": True, "anni": 2}
         html = mail.genera_html([o], STAT)
         self.assertIn("Partnerships &lt;Manager&gt;", html)
-        self.assertIn(">Inglese</span>", html)
+        self.assertIn("Lingua: inglese", html)
         self.assertIn(mail.NOME, html)
-        self.assertEqual(mail.oggetto([o]), f"{mail.NOME}: 1 annuncio nuovo (Acme)")
+        self.assertEqual(mail.oggetto([o]), f"{mail.NOME}: 1 annuncio (Acme)")
 
     def test_ordine_e_motivi(self):
         base = {**offerta("X"), "anni": None, "letto": True, "lingua": [], "dubbi": []}
@@ -211,23 +211,40 @@ class TestEmail(unittest.TestCase):
         ]:
             self.assertEqual(mail.lingua_breve({"lingua": frasi}), atteso, frasi)
 
-    def test_ordine_per_data(self):
-        base = {**offerta("X"), "sezione": "parigi", "ambiti": ["customer success"], "dubbi": [], "lingua": [], "letto": True, "anni": None}
-        offerte = [{**base, "titolo": d or "senza", "data": d} for d in ("2026-10-01", "", "2026-12-20", "2025-11-30")]
-        _, altre, senza, *_ = mail.dividi(offerte)
-        self.assertEqual([o["titolo"] for o in altre + senza], ["2026-12-20", "2026-10-01", "2025-11-30", "senza"])
-        with mock.patch.object(mail, "adesso", return_value=mail.datetime(2026, 12, 23)):
-            self.assertEqual([mail.quando(o) for o in altre + senza],
-                             ["pubblicato il 20/12", "pubblicato il 01/10", "pubblicato il 30/11/2025", "data non indicata"])
-            self.assertEqual(mail.quando({**base, "data": "2026-10-01", "data_tipo": "aggiornamento"}), "aggiornato il 01/10")
+    def base(self, **k):
+        return {**offerta(k.get("titolo", "X")), "sezione": "parigi", "ambiti": ["customer success"], "dubbi": [], "lingua": [],
+                "letto": True, "anni": None, **k}
 
-    def test_prime_scelte_e_numeri(self):
-        base = {**offerta("X"), "sezione": "parigi", "ambiti": ["spazio"], "dubbi": [], "lingua": [], "letto": True, "anni": None}
-        offerte = [{**base, "titolo": f"Ruolo {i}"} for i in range(7)] + \
-                  [{**base, "titolo": "Altrove", "sezione": "ripiego", "sede": "Milan"}, {**base, "titolo": "Incerto", "sezione": "dubbie"}]
-        self.assertEqual([len(x) for x in mail.dividi(offerte)], [5, 0, 2, 1, 0, 1])
-        html = mail.genera_html(offerte, STAT)
-        self.assertEqual([html.count(f">{n}. ") for n in range(1, 11)], [1] * 9 + [0])
+    def test_ordine_per_data(self):
+        offerte = [self.base(titolo=d or "senza", data=d) for d in ("2026-10-01", "", "2026-12-20", "2025-11-30")]
+        scelti, gruppi = mail.dividi(offerte)
+        self.assertEqual([o["titolo"] for o in scelti], ["2026-12-20", "2026-10-01", "2025-11-30", "senza"])
+        self.assertEqual(gruppi, [])
+        with mock.patch.object(mail, "adesso", return_value=mail.datetime(2026, 12, 23)):
+            self.assertEqual([mail.quando(o) for o in scelti],
+                             ["pubblicato il 20/12", "pubblicato il 01/10", "pubblicato il 30/11/2025", "data non indicata"])
+            self.assertEqual(mail.quando(self.base(data="2026-10-01", data_tipo="aggiornamento")), "aggiornato il 01/10")
+
+    def test_pochi_nella_mail_gli_altri_nella_pagina(self):
+        offerte = [self.base(titolo=f"Ruolo {i}") for i in range(14)] + [
+            self.base(titolo="Consulente", ambiti=["innovation consulting"]), self.base(titolo="Project Manager", ambiti=["progetti e fondi"]),
+            self.base(titolo="Altrove", sezione="ripiego", sede="Milan"), self.base(titolo="Venditore", sezione="vendita"),
+            self.base(titolo="Incerto [x]", sezione="dubbie")]
+        scelti, gruppi = mail.dividi(offerte)
+        self.assertEqual(len(scelti), mail.MAX_ANNUNCI)
+        self.assertIn("Consulente", [o["titolo"] for o in scelti])
+        self.assertEqual(len(scelti) + sum(len(g) for _, g in gruppi), len(offerte))      # nessuno perso
+        pagina = mail.pagina_altri(offerte)
+        for titolo in ("Project Manager", "Altrove", "Venditore", "Incerto"):
+            self.assertIn(titolo, pagina)
+        self.assertIn("Vedi altri 9 annunci", mail.genera_html(offerte, STAT))
+        self.assertEqual(mail.pagina_altri(offerte[:3]), "")
+
+    def test_titoli_puliti(self):
+        for grezzo, atteso in [("Campaign Program Manager (F/H/NB)", "Campaign Program Manager"), ("[Paris] Investment Analyst", "Investment Analyst"),
+                               ("Strategy Consultant (entry-level) - Paris Office", "Strategy Consultant (entry-level)"),
+                               ("Project Manager - Indirect Distribution F/M/X", "Project Manager - Indirect Distribution")]:
+            self.assertEqual(mail.titolo_breve(grezzo), atteso)
 
 
 class TestRun(unittest.TestCase):
@@ -284,21 +301,15 @@ class TestRun(unittest.TestCase):
                 self.assertEqual(self.lancia({"ids": {}})[:2], (0, 1))
         self.assertEqual(len(html.call_args.args[0]), 0)
 
-    def test_mail_piena_rinvia_senza_perdere(self):
-        tante = [{"titolo": f"Partnerships Manager {i}", "azienda": f"Acme{i}", "location": "Paris",
-                  "url": f"https://x.it/{i}", "testo": LUNGO} for i in range(200)]
-        # lo stesso annuncio anche da un'altra fonte: non deve far sparire quello rinviato
-        doppi = [{**o, "url": o["url"] + "/bis"} for o in tante]
-        with mock.patch.object(mail, "genera_html", wraps=mail.genera_html) as html:
-            seen, proposti, giorno = {"ids": {}}, [], g.adesso()
-            for i in range(4):
-                with mock.patch.object(g, "adesso", return_value=giorno + g.timedelta(days=i)):
-                    codice, invii, seen = self.lancia(seen, parigi={"offerte": tante + doppi, "conteggi": {}, "errori": {}})
-                self.assertEqual((codice, invii), (0, 1))
-                offerte, stat = html.call_args.args
-                self.assertLessEqual(len(mail.genera_html(offerte, stat).encode()), nl.MAX_EMAIL_BYTES)
-                proposti += [o["titolo"] for o in offerte]
-        self.assertEqual((len(proposti), len(set(proposti))), (200, 200))
+    def test_pagina_scritta_solo_se_la_mail_parte(self):
+        tante = {"offerte": [{"titolo": f"Partnerships Manager {i}", "azienda": f"Acme{i}", "location": "Paris",
+                              "url": f"https://x.it/{i}", "testo": LUNGO} for i in range(200)], "conteggi": {}, "errori": {}}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(g, "PAGINE_DIR", os.path.join(d, "annunci")):
+            self.lancia({"ids": {}}, invio="rete", parigi=tante)
+            self.assertFalse(os.path.exists(g.PAGINE_DIR))
+            self.lancia({"ids": {}}, parigi=tante)
+            with open(os.path.join(g.PAGINE_DIR, os.listdir(g.PAGINE_DIR)[0])) as f:
+                self.assertEqual(f.read().count("https://x.it/"), 190)
 
     def test_invio_fallito_non_salva(self):
         codice, _, seen = self.lancia({"ids": {}}, invio="auth")
