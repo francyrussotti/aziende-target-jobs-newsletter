@@ -491,7 +491,7 @@ def invia_email(html_body, oggetto_email, nome_mittente=""):
             return "auth"
         except Exception as e:
             print(f"❌ Invio fallito (tentativo {tentativo}/4, porta {porta}, fase {fase}): "
-                  f"{e.__class__.__name__}: {e}")
+                  f"{e.__class__.__name__} {getattr(e, 'smtp_code', '')}".rstrip())   # log pubblici: il testo può contenere indirizzi
     return "errore"
 
 
