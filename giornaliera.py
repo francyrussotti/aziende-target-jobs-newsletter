@@ -1,11 +1,12 @@
 # ============================================================
 #  🎯 MAIL GIORNALIERA: offerte nuove per lavorare a Parigi
 #
-#  Quattro bacini di annunci:
+#  Cinque bacini di annunci:
 #   1. le aziende della lista "Aziende Target Europa" (newsletter.py, fonti.py)
 #   2. le altre aziende di Parigi (raccolta_parigi.py, codice di Paris Jobs)
 #   3. le aziende promettenti della mappa di Parigi (promettenti.py)
-#   4. LinkedIn, ultime 24 ore, se c'è il secret APIFY_TOKEN (linkedin.py)
+#   4. le organizzazioni internazionali con sede a Parigi (organizzazioni.py)
+#   5. LinkedIn, ultime 24 ore, se c'è il secret APIFY_TOKEN (linkedin.py)
 #  Un solo filtro: quello di jobs-aggregator (config.yaml), per non averne due copie.
 #
 #  python giornaliera.py              → invia la mail del giorno
@@ -31,6 +32,7 @@ import lingue
 import linkedin
 import mail
 import newsletter as nl
+import organizzazioni
 import promettenti
 
 FILTRO_DIR = os.environ.get("FILTRO_DIR", "jobs-aggregator")
@@ -191,11 +193,16 @@ def candidate_parigi(dati):
              "lista": False, "open": False} for o in dati["offerte"] if o.get("titolo")]
 
 
+# Su LinkedIn gli stessi enti hanno un nome diverso da quello dei loro siti
+ENTI = {"ocse oecd": "oecd", "oecd ocde": "oecd", "european space agency esa": "european space agency", "esa": "european space agency"}
+
+
 def _chiave(o):
     """Stessa azienda e stesso titolo = stesso annuncio, anche da un'altra fonte o ripubblicato."""
     def pulisci(t):
         return re.sub(r"[^a-z0-9]+", " ", normalizza_titolo(t).replace("&", " and ")).strip()
     azienda = re.sub(r"\b(sas|sa|inc|gmbh|srl|spa|ltd|io|com)\b", " ", pulisci(o["azienda"]))
+    azienda = ENTI.get(" ".join(azienda.split()), azienda)
     titolo = re.sub(r"\b(paris|france|cdi|[hmfwdx](?: [hmfwdx]){1,3})\b", " ", pulisci(o["titolo"]))
     return " ".join(azienda.split()) + "|" + " ".join(titolo.split())
 
@@ -210,6 +217,8 @@ def scegli(candidate, filtro, viste, oggi):
         e = filtro.valuta(Offerta(oggi, o["azienda"], o["titolo"], o["sede"], o["url"], "", o.get("data", "")))
         if o.get("scelta"):                # chiesto da Fra (dati/in_attesa.json): non passa dal filtro
             e.sezione, e.motivo = "Match", "ambito: " + ", ".join(o["scelta"])
+        if o.get("ente") and e.motivo == "nessun ambito cercato nel titolo" and organizzazioni.RE_TITOLO_ENTE.search(o["titolo"]):
+            e.sezione, e.motivo = "Da controllare", "titolo generico (ente internazionale)"
         a_parigi = e.citta == "Parigi" or "Parigi" in e.motivo or \
             bool(re.search(r"(?i)\bfranc(e|ia)\b", o["sede"]))
         if e.sezione == "Match" or (e.sezione != "Escluso" and a_parigi):   # il ripiego solo se è un match pieno
@@ -351,6 +360,9 @@ def main():
         dalla_mappa, mappa_mancate, mappa_lette = [], [f"mappa di Parigi ({e.__class__.__name__})"], 0
     della_mappa = candidate_parigi({"offerte": dalla_mappa})
     print(f"🗺️  Mappa di Parigi: {len(della_mappa)} annunci da {mappa_lette} bacheche, {len(mappa_mancate)} non lette")
+    da_enti, enti_mancati, enti_letti = organizzazioni.leggi(oggi)
+    enti = candidate_parigi({"offerte": da_enti})
+    print(f"🏛️  Organizzazioni internazionali a Parigi: {enti_letti}, adatti per livello {len(enti)} · errori: {enti_mancati}")
     # In fondo: a parità di annuncio vince il link dell'azienda, non quello di LinkedIn
     da_linkedin, errore_linkedin = linkedin.leggi()
     social = candidate_parigi({"offerte": in_attesa() + (da_linkedin or [])})
@@ -362,7 +374,7 @@ def main():
     viste = {} if anteprima else dict(seen.get("proposte") or {})
     # Aziende tolte da Fra (dati/promettenti_tolte.txt): via da ogni fonte
     via = promettenti.tolte()
-    tutte = [o for o in lista + altre + della_mappa + social if promettenti.norma(o["azienda"]) not in via]
+    tutte = [o for o in lista + enti + altre + della_mappa + social if promettenti.norma(o["azienda"]) not in via]
     nuove, escluse = approfondisci(scegli(tutte, filtro, viste, oggi), filtro.par["quota_nel_testo"])
     date_annunci.completa(nuove, oggi, filtro.giorni_vecchio or 60)
     for o, motivo in escluse:
@@ -375,9 +387,9 @@ def main():
 
     errori = [aziende[r[0]]["n"] for r in risultati if r[3]]
     lette_lista = sum(len(r[2] or []) for r in risultati)
-    stat = {"letti": lette_lista + len(altre) + len(della_mappa) + len(social), "letti_linkedin": len(da_linkedin or []),
+    stat = {"letti": lette_lista + len(altre) + len(della_mappa) + len(enti) + len(social), "letti_linkedin": len(da_linkedin or []),
             "linkedin": errore_linkedin, "letti_lista": lette_lista, "letti_parigi": len(altre),
-            "escluse": len(escluse), "problemi": list(dict.fromkeys(list(parigi["errori"]) + errori + mappa_mancate))}
+            "escluse": len(escluse), "problemi": list(dict.fromkeys(list(parigi["errori"]) + list(enti_mancati) + errori + mappa_mancate))}
     # Rete caduta: "nessuna offerta nuova" sarebbe falso, quindi la run fallisce senza inviare
     rete_ko = len(errori) > len(risultati) / 2 or not altre
     print(f"\n📊 {stat['letti']} annunci · {len(nuove)} nuovi · {len(escluse)} esclusi per lingua · "

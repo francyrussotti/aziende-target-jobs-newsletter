@@ -296,6 +296,12 @@ def _annuncio(o):
     fatti = [lingua if incerta else "Lingua: " + lingua[0].lower() + lingua[1:]]
     if o.get("anni") and not any(re.search(rf"\b{o['anni']}\b", r) for r in d.get("requisiti") or []):
         fatti.append("Esperienza: almeno " + ("1 anno" if o["anni"] == 1 else f"{o['anni']} anni"))
+    if o.get("incarico"):
+        fatti.append("Incarico da consulente esterno, non assunzione")
+    elif o.get("grado"):
+        fatti.append(f"Livello: {o['grado']}")
+    if o.get("scadenza"):
+        fatti.append("Candidature fino al " + "/".join(reversed(o["scadenza"].split("-"))))
     if d.get("condizioni"):
         fatti.append("Condizioni: " + ", ".join(d["condizioni"]))
     return f"""

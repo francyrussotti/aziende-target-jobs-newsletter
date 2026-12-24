@@ -16,17 +16,28 @@ import fonti as tf
 
 RE_PARIGI = re.compile(r"(?i)\bparis\b")
 MAX_PAGINE = 60
+# Uffici che su OneHR scrivono mese/giorno/anno
+MESE_PRIMA = {"WBG", "IMF", "IOM", "UNWomen", "WMO", "OAS", "IFAD"}
+# Non junior/mid, oppure posti che non sono assunzioni internazionali: supporto locale (G), livelli alti
+# (P-4 e oltre, D, GH), stage (I), esperti distaccati dai ministeri (SNE)
+RE_GRADO_ESCLUSO = re.compile(r"(?i)^(?:G-?\d.*|GS-?\d.*|P-?[4-7].*|D-?\d.*|G[H-K]|I-?\d|intern.*|AST.*|SC\b.*|AD ?(?:9|1\d).*)$")
+RE_CONTRATTO_ESCLUSO = re.compile(r"(?i)\b(?:intern(?:ship)?|trainee(?:ship)?|seconded national)\b")
+RE_TITOLO_ESCLUSO = re.compile(r"(?i)\b(?:intern(?:ship)?s?|trainee(?:ship)?s?|stages?|stagiaires?|seconded national|national consultant|chief|"
+                               r"compensation|payroll|medical|security)\b")
+# Titoli tipici di questi enti che il filtro delle aziende non conosce: finiscono tra i meno adatti
+RE_TITOLO_ENTE = re.compile(r"(?i)\b(?:officer|coordinator|polic(?:y|ies)|programmatic|analyst|economist|roster)\b")
 _MESI = {m: i for i, m in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)}
 
 
-def data_iso(testo):
+def data_iso(testo, mese_prima=False):
     """"31 Jan 2027", "Jan 31, 2027", "31/01/2027", "2027-01-31T…" → "2027-01-31"; "" se non si legge."""
     t = testo or ""
     try:
         if m := re.search(r"(20\d\d)-(\d\d)-(\d\d)", t):
             return date(int(m[1]), int(m[2]), int(m[3])).isoformat()
         if m := re.search(r"\b(\d{1,2})[/.](\d{1,2})[/.](20\d\d)\b", t):
-            return date(int(m[3]), int(m[2]), int(m[1])).isoformat()
+            giorno, mese = (int(m[2]), int(m[1])) if mese_prima or "MM/DD" in t else (int(m[1]), int(m[2]))
+            return date(int(m[3]), mese, giorno).isoformat()
         if m := re.search(r"\b(\d{1,2})[ -]([A-Za-z]{3})[a-z]*[ -](20\d\d)\b", t):
             return date(int(m[3]), _MESI.get(m[2].lower(), 0), int(m[1])).isoformat()
         if m := re.search(r"\b([A-Za-z]{3})[a-z]* (\d{1,2}),? (20\d\d)\b", t):
@@ -42,12 +53,21 @@ def _pulito(html):
 
 def _offerta(ente, titolo, url, sede, data="", scadenza="", grado="", contratto=""):
     o = tf._offerta(titolo, url, sede, "FR", data=data, contratto=contratto)
-    return {**o, "azienda": ente, "scadenza": scadenza, "grado": grado}
+    grado = "" if grado in ("-", "N/A") else grado
+    # "CON" (ONU) e "Level 1 - Junior" (UNESCO) sono incarichi individuali a tempo, non assunzioni
+    incarico = bool(re.match(r"(?i)CON$|Level \d", grado) or re.search(r"(?i)\bconsultant\b", titolo or ""))
+    return {**o, "azienda": ente, "scadenza": scadenza, "grado": grado, "incarico": incarico, "ente": True}
+
+
+def adatto(o, oggi):
+    """Falso se scaduto, stage, posto di supporto locale o livello troppo alto. Sul resto decide il filtro comune."""
+    return not (o["scadenza"] and o["scadenza"] < oggi or RE_GRADO_ESCLUSO.match(o["grado"])
+                or RE_CONTRATTO_ESCLUSO.search(o.get("contratto") or "") or RE_TITOLO_ESCLUSO.search(o["titolo"]))
 
 
 def ocse():
-    return [{**o, "azienda": "OCSE (OECD)", "scadenza": "", "grado": ""} for o in tf.smartrecruiters("OECD")
-            if RE_PARIGI.search(o["location"])]
+    return [{**_offerta("OCSE (OECD)", o["titolo"], o["url"], o["location"], o["data"]), "dettaglio": o["dettaglio"]}
+            for o in tf.smartrecruiters("OECD") if RE_PARIGI.search(o["location"])]
 
 
 def esa():
@@ -64,7 +84,9 @@ def esa():
             link = re.search(r'(?s)<a[^>]*?href="([^"]+)"[^>]*jobTitle-link[^>]*>(.*?)</a>|<a[^>]*jobTitle-link[^>]*href="([^"]+)"[^>]*>(.*?)</a>', r)
             if link and RE_PARIGI.search(_pulito(r)):
                 testo = _pulito(r)
-                trovate.append(_offerta("ESA", _pulito(link[2] or link[4]), "https://jobs.esa.int" + (link[1] or link[3]), "Paris, France",
+                trovate.append(_offerta("European Space Agency", _pulito(link[2] or link[4]), "https://jobs.esa.int" + (link[1] or link[3]),
+                                        # l'indirizzo comincia con la prima sede: /job/Harwell-Head-of-…
+                                        "Paris, France" if "/job/Paris-" in (link[1] or link[3]) else "Paris e altre sedi",
                                         contratto="internship" if re.search(r"(?i)\bintern(ship)?\b", testo) else ""))
         lette += len(righe)
         if not righe or lette >= totale:
@@ -88,11 +110,11 @@ def agenzie_ue():
             if not RE_PARIGI.search(sede):
                 continue
             fine = re.search(r'<time datetime="([^"]+)"', r)
-            ente = _pulito(r.split("</ul>")[0]).split("  ")[0]
+            ente = _pulito(re.split(r"</li>", r)[0])
             grado = next((v for v, _ in voci if re.match(r"(AD|AST|FG|SC)\b", v)), "")
             url = link[1] if link[1].startswith("http") else "https://eu-careers.europa.eu" + link[1]
             trovate.append(_offerta(ente, _pulito(link[2]), url, sede, scadenza=data_iso(fine and fine[1]), grado=grado,
-                                    contratto=" / ".join(v for v, _ in voci if v not in (sede, grado) and "deadline" not in v.lower())))
+                                    contratto=" / ".join(v for v, _ in voci if v not in (sede, grado, ente) and "deadline" not in v.lower())))
         if not nuovi:
             break
     if not viste:
@@ -112,8 +134,8 @@ def onu():
             if RE_PARIGI.search(str(x.get("DutyStation") or "")) and str(x.get("Link") or "").startswith("http"):
                 url = x["Link"].strip().replace(" ", "%20")
                 trovate[url] = _offerta(str(x.get("Department") or "ONU").replace("_", " "), x.get("Title"), url, x["DutyStation"],
-                                        scadenza=str(x.get("EndDate") or ""), grado=str(x.get("Level") or ""),
-                                        contratto=str(x.get("EmploymentModality") or ""))
+                                        scadenza=data_iso(str(x.get("EndDate") or ""), x.get("Department") in MESE_PRIMA), grado=str(x.get("Level") or ""),
+                                        contratto=str(x.get("EmploymentModality") or "").strip("-"))
         if not righe or lette >= totale:
             break
     if lette < (totale or 1) * 0.9:
@@ -124,8 +146,8 @@ def onu():
 FONTI = [("OCSE", ocse), ("ESA", esa), ("Agenzie UE", agenzie_ue), ("ONU", onu)]
 
 
-def leggi():
-    """→ (offerte a Parigi, fonti non lette, conteggi). Una fonte rotta non ferma le altre."""
+def leggi(oggi):
+    """→ (offerte adatte a Parigi, {fonte: errore}, {fonte: quante lette}). Una fonte rotta non ferma le altre."""
     def una(f):
         try:
             return f(), ""
@@ -133,13 +155,7 @@ def leggi():
             return [], f"{e.__class__.__name__}: {e}"[:160]
     with ThreadPoolExecutor(len(FONTI)) as ex:
         esiti = list(ex.map(una, [f for _, f in FONTI]))
-    offerte = [o for lista, _ in esiti for o in lista]
+    offerte = [o for lista, _ in esiti for o in lista if adatto(o, oggi)]
     errori = {n: e for (n, _), (_, e) in zip(FONTI, esiti) if e}
     return offerte, errori, {n: len(x) for (n, _), (x, _) in zip(FONTI, esiti)}
 
-
-if __name__ == "__main__":
-    offerte, errori, conteggi = leggi()
-    print(conteggi, errori)
-    for o in offerte:
-        print("|".join(str(o.get(k) or "") for k in ("azienda", "titolo", "location", "grado", "contratto", "data", "scadenza", "url")))

@@ -14,6 +14,7 @@ import fonti as tf
 import giornaliera as g
 import linkedin
 import mail
+import organizzazioni
 import newsletter as nl
 import raccolta_parigi as rp
 
@@ -251,7 +252,7 @@ class TestEmail(unittest.TestCase):
 class TestRun(unittest.TestCase):
     """Una mail al giorno; storico salvato solo se la mail è partita."""
 
-    def lancia(self, seen, invio="ok", argv=(), parigi=None, mappa=None):
+    def lancia(self, seen, invio="ok", argv=(), parigi=None, mappa=None, enti=None):
         parigi = parigi or {"offerte": [{"titolo": "Partnerships Manager", "azienda": "Acme", "location": "Paris",
                                          "url": "https://x.it/1", "testo": LUNGO}], "conteggi": {}, "errori": {}}
         with tempfile.TemporaryDirectory() as d:
@@ -262,6 +263,7 @@ class TestRun(unittest.TestCase):
             with mock.patch.object(nl, "SEEN_FILE", f), mock.patch.object(nl, "raccogli", return_value=[]), \
                  mock.patch.object(g, "leggi_parigi", return_value=parigi), \
                  mock.patch.object(g.promettenti, "leggi", return_value=(mappa or [], [], 0)), \
+                 mock.patch.object(g.organizzazioni, "leggi", return_value=enti or ([], {}, {})), \
                  mock.patch.object(g.date_annunci, "dalla_pagina", return_value=("", "")), \
                  mock.patch.object(g, "carica_filtro", return_value=filtro), \
                  mock.patch.object(g, "ANTEPRIMA_FILE", os.path.join(d, "a.html")), \
@@ -406,6 +408,66 @@ class TestPromettenti(unittest.TestCase):
         self.assertTrue(v("Business Developer", ""))
         self.assertFalse(v("Venture Capital Event Volunteer"))
         self.assertFalse(v("Business Developer", "2025-12-01"))
+
+
+class TestOrganizzazioni(unittest.TestCase):
+    """OCSE, ESA, agenzie UE e ONU a Parigi. Titoli e gradi veri del 24/12/2026."""
+
+    def offerta(self, titolo, grado="", contratto="", scadenza="", ente="UNESCO"):
+        return organizzazioni._offerta(ente, titolo, "https://x.org/" + titolo, "Paris, France", scadenza=scadenza, grado=grado, contratto=contratto)
+
+    def test_date(self):
+        for testo, prima, attesa in [("21/1/2027", False, "2027-01-21"), ("Dec 30, 2026", False, "2026-12-30"),
+                                     ("1/25/2027 (MM/DD/YYYY) at 11:59pm UTC", True, "2027-01-25"), ("3/1/2027", False, "2027-01-03"),
+                                     ("2027-01-22T12:00:00Z", False, "2027-01-22"), ("until filled", False, "")]:
+            self.assertEqual(organizzazioni.data_iso(testo, prima), attesa, testo)
+
+    def test_livello(self):
+        si = [("Associate Grants Officer - EU", "P-1/P-2"), ("PROGRAMME MANAGEMENT OFFICER, P3", "P-3"),
+              ("Consultant: Partnerships & Visibility", "Level 1 - Junior"), ("Communication Officer", "FG III"), ("Programme Officer", "")]
+        no = [("Executive Assistant", "G-6"), ("Legal Adviser / Director", "D-2"), ("Senior Programme Specialist", "P-5"),
+              ("Environmental Affairs Intern", "I-1"), ("Regional Industry Manager", "GH"), ("Internship Programme", ""),
+              ("Seconded national expert (SNE)", "")]
+        for titolo, grado in si:
+            self.assertTrue(organizzazioni.adatto(self.offerta(titolo, grado), "2026-12-24"), titolo)
+        for titolo, grado in no:
+            self.assertFalse(organizzazioni.adatto(self.offerta(titolo, grado), "2026-12-24"), titolo)
+        self.assertFalse(organizzazioni.adatto(self.offerta("Programme Officer", scadenza="2026-12-23"), "2026-12-24"))
+
+    def test_sezioni_e_doppioni(self):
+        """Titolo tipico di questi enti ma senza ambito: tra i meno adatti. Lo stesso posto su LinkedIn non torna."""
+        enti = [self.offerta("Associate Grants Officer - EU", "P-1/P-2"), self.offerta("Supervision Officer", ente="ESMA"),
+                self.offerta("Programme Manager – Partnerships", ente="OCSE (OECD)"), self.offerta("Head of Division", ente="OCSE (OECD)")]
+        social = {"titolo": "Programme Manager – Partnerships", "azienda": "OECD - OCDE", "location": "Paris", "url": "https://linkedin.com/9"}
+        nuove = g.scegli(g.candidate_parigi({"offerte": enti + [social]}), g.carica_filtro(), {}, "2026-12-24")
+        self.assertEqual({o["azienda"] + ":" + o["sezione"] for o in nuove}, {"UNESCO:parigi", "ESMA:dubbie", "OCSE (OECD):parigi"})
+
+    def test_mail(self):
+        o = self.offerta("Associate Grants Officer - EU", "P-1/P-2", scadenza="2027-01-21")
+        with mock.patch.object(mail, "genera_html", wraps=mail.genera_html) as html, mock.patch.object(tf, "descrizione", return_value=LUNGO):
+            TestRun().lancia({"ids": {}}, enti=([o], {"ESA": "HTTP 500"}, {"ONU": 1}))
+        testo = mail.genera_html(*html.call_args.args)
+        self.assertIn("Livello: P-1/P-2", testo)
+        self.assertIn("Candidature fino al 21/01/2027", testo)
+        self.assertIn("ESA", html.call_args.args[1]["problemi"])
+
+    def test_letture(self):
+        pagina = lambda t: mock.Mock(text=t)
+        esa = ('<b>1 – 2</b> of <b>2</b><tr class="data-row"><td><a href="/job/Paris-Coordinator/1/" class="jobTitle-link">Coordinator</a>'
+               '<span class="jobLocation">Paris, FR</span></td></tr><tr class="data-row"><a href="/job/Noordwijk-X/2/" class="jobTitle-link">X</a></tr>')
+        with mock.patch.object(tf, "_get", return_value=pagina(esa)):
+            self.assertEqual([(o["titolo"], o["url"]) for o in organizzazioni.esa()], [("Coordinator", "https://jobs.esa.int/job/Paris-Coordinator/1/")])
+        ue = ('<ul class="eujmp-vacancy-result__top-meta"><li>European Banking Authority (EBA)</li><li>All departments</li></ul>'
+              '<a href="/jobs/x_en">Policy Expert</a><ul><li><i class="location-icon"></i>Paris, France</li></ul>'
+              '<ul class="bottom-meta"><li>AD 5</li><li>Temporary staff</li><li>Application deadline <time datetime="2027-01-22T12:00:00Z"></time></li></ul>')
+        with mock.patch.object(tf, "_get", side_effect=[pagina(ue), pagina("")]):
+            o = organizzazioni.agenzie_ue()[0]
+        self.assertEqual((o["azienda"], o["grado"], o["scadenza"], o["url"]),
+                         ("European Banking Authority (EBA)", "AD 5", "2027-01-22", "https://eu-careers.europa.eu/jobs/x_en"))
+        with mock.patch.object(tf, "_get", return_value=pagina("manutenzione")):       # pagina cambiata: errore, non "zero annunci"
+            offerte, errori, _ = organizzazioni.leggi("2026-12-24")
+        self.assertEqual(offerte, [])
+        self.assertTrue({"ESA", "Agenzie UE"} <= set(errori))
 
 
 class TestLinkedin(unittest.TestCase):
