@@ -1,0 +1,20 @@
+name: Confronto con Paris Jobs
+on:
+  push:
+    branches: ["claude/confronto"]
+    paths: [".github/workflows/confronto.yml"]
+permissions:
+  contents: read
+jobs:
+  confronto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {repository: francyrussotti/francyrussotti-paris, path: francyrussotti-paris, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -r requirements.txt
+      - run: python -u raccolta_parigi.py francyrussotti-paris parigi.json | head -3
+      - run: gzip -9c parigi.json | base64 -w 3000 | sed 's/^/DATI|/'
