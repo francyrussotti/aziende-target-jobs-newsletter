@@ -163,7 +163,7 @@ Parigi (priorità massima), poi Italia. Lingua: italiano.
       Dalle prossime run solo le offerte nuove.
 - [x] Ricerca REGOLE=7 con browser per WTTJ (run 40369605324): 97 aziende con fonte; WTTJ trova
       Artelys (nuova) e CS Group; prioritarie con fonte ancora 8/54.
-- [x] EMAIL_DESTINATARIO era sbagliato (mail non arrivata a francy.russotti@gmail.com): corretto
+- [x] EMAIL_DESTINATARIO era sbagliato (mail non arrivata all'indirizzo dell'utente): corretto
       dall'utente, seen.json azzerato (cb310ba) e newsletter reinviata.
 - [x] Aggiornamento automatico della lista aziende (routine + push → ricerca solo nuove). 63 test.
 - [x] Filtro lingua verificato (prova-fonti run 40386672034, log letto per intero, 708 righe): nessun
