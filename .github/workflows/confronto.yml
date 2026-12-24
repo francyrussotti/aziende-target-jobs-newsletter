@@ -16,5 +16,5 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
       - run: pip install -r requirements.txt
-      - run: python -u raccolta_parigi.py francyrussotti-paris parigi.json | head -3
+      - run: python -u raccolta_parigi.py francyrussotti-paris parigi.json > log.txt; head -3 log.txt
       - run: gzip -9c parigi.json | base64 -w 3000 | sed 's/^/DATI|/'
