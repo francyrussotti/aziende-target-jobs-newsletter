@@ -28,7 +28,7 @@ RE_TITOLO_ESCLUSO = re.compile(r"(?i)\b(?:intern(?:ship)?s?|trainee(?:ship)?s?|s
 RE_TITOLO_ENTE = re.compile(r"(?i)\b(?:officer|coordinator|polic(?:y|ies)|programmatic|analyst|economist|roster)\b")
 # "Excellent English or French and good knowledge of the other language": il francese serve comunque.
 # Non vale per "or a willingness to learn the other" (OCSE), che lo lascia imparare dopo
-RE_ALTRA_LINGUA = re.compile(r"(?i)\b(?:english|french)\b[^.;\n]{0,60}\b(?:english|french)\b[^.;\n]{0,80}\bthe other\b(?! than)[^.;\n]{0,60}")
+RE_ALTRA_LINGUA = re.compile(r"(?i)\b(?:english|french)\b[^.;]{0,60}\b(?:english|french)\b[^.;]{0,80}\bthe other\b(?! than)[^.;]{0,60}")
 RE_DA_IMPARARE = re.compile(r"(?i)willing|commitment|learn|asset|desirable|advantage|plus\b|prefer")
 RE_P3 = re.compile(r"(?i)\bP-?3\b")
 _MESI = {m: i for i, m in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)}

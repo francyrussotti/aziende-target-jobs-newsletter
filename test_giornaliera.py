@@ -444,6 +444,7 @@ class TestOrganizzazioni(unittest.TestCase):
 
     def test_francese_implicito(self):
         for frase, atteso in [("Excellent English or French language skills and good knowledge of the other language.", True),
+                              ("Excellent English or French language skills and\nvery good working knowledge of the other", True),
                               ("Fluency in one of the two OECD official languages (English and French) and a knowledge of, or a willingness to learn, the other.", False),
                               ("Fluency in one of the two OECD official languages (English and French) and knowledge of the other, with a commitment to reach a good working level.", False),
                               ("Working knowledge of both OECD official languages (English and French) would be an asset.", False),
@@ -463,6 +464,7 @@ class TestOrganizzazioni(unittest.TestCase):
             TestRun().lancia({"ids": {}}, enti=([o], {"ESA": "HTTP 500"}, {"ONU": 1}))
         testo = mail.genera_html(*html.call_args.args)
         self.assertIn("Livello: P-1/P-2", testo)
+        self.assertIn("Associate Grants Officer", testo)
         self.assertIn("Candidature fino al 21/01/2027", testo)
         self.assertIn("ESA", html.call_args.args[1]["problemi"])
 

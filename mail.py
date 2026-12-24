@@ -215,7 +215,8 @@ def dividi(offerte):
     più adatti, al massimo MAX_ANNUNCI: con 60 annunci Fra non capiva niente (23/12)."""
     parigi = sorted((o for o in offerte if o["sezione"] == "parigi"), key=lambda o: (not da_guardare_prima(o), ordine(o)))
     # "Project Manager" e basta: settore ignoto, quasi mai adatto → nella pagina
-    vaghi = [o for o in parigi if set(o["ambiti"]) == {"progetti e fondi"}]
+    # Negli enti internazionali invece il titolo dice il tema, e gestire progetti è il lavoro preferito
+    vaghi = [o for o in parigi if set(o["ambiti"]) == {"progetti e fondi"} and not o.get("ente")]
     parigi = [o for o in parigi if not any(o is v for v in vaghi)]
     gruppi = [("Altri a Parigi", parigi[MAX_ANNUNCI:] + vaghi)] + [
         (nome, [o for o in offerte if o["sezione"] == s])

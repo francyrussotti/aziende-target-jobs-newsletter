@@ -20,6 +20,10 @@ Parigi (priorità massima), poi Italia. Lingua: italiano.
 - Aziende promettenti (chiesto da Fra il 23/12): entrano da sole nella mail dalla mappa di Parigi (`mappa/README.md`,
   `promettenti.py`, `dati/promettenti.json` generato, mai a mano). Per toglierne una: `dati/promettenti_tolte.txt`.
   Date degli annunci: `date_annunci.py`, solo dal portale o da datePosted, mai la data di lettura.
+- Organizzazioni internazionali (chiesto da Fra il 24/12): `organizzazioni.py` legge gli annunci di Parigi di OCSE, ESA, agenzie UE e ONU
+  (onehr.un.org). Lettori scritti qui: il repo della newsletter settimanale sulle organizzazioni internazionali è PRIVATO, il suo codice
+  non va copiato in questo che è pubblico, e quella newsletter non si tocca. Fuori: posti G, P-4 e oltre, D, stage, distaccati, e chi vuole
+  "English or French and good knowledge of the other". I testi si leggono fino a 20.000 caratteri: le lingue stanno in fondo.
 - Nella lista (`dati/aziende.json`): mai aggiungere aziende esterne.
   Una fonte va tenuta solo se è davvero dell'azienda (nome verificato o link dal sito ufficiale).
 - Repository separato da BIG4-Jobs-Newsletter (non toccare quello).
