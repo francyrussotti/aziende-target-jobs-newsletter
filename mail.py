@@ -302,7 +302,7 @@ def _annuncio(o):
     elif o.get("grado"):
         fatti.append(f"Livello: {o['grado']}")
     if o.get("scadenza"):
-        fatti.append("Candidature fino al " + "/".join(reversed(o["scadenza"].split("-"))))
+        fatti.append("Scadenza: " + "/".join(reversed(o["scadenza"].split("-"))))
     if d.get("condizioni"):
         fatti.append("Condizioni: " + ", ".join(d["condizioni"]))
     return f"""

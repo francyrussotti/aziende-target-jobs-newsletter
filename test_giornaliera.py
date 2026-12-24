@@ -465,7 +465,7 @@ class TestOrganizzazioni(unittest.TestCase):
         testo = mail.genera_html(*html.call_args.args)
         self.assertIn("Livello: P-1/P-2", testo)
         self.assertIn("Associate Grants Officer", testo)
-        self.assertIn("Candidature fino al 21/01/2027", testo)
+        self.assertIn("Scadenza: 21/01/2027", testo)
         self.assertIn("ESA", html.call_args.args[1]["problemi"])
 
     def test_letture(self):

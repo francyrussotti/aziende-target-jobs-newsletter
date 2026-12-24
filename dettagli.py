@@ -28,7 +28,7 @@ TITOLETTI = [(n, re.compile(rf"(?i)(?:{r})\s*[:?!….]*$")) for n, r in TITOLETT
 RE_BORDI = re.compile(r"^(?:\W*\d{1,2}[.)]\s+)?[^\w€$£«\"“(]*|\s+$")
 RE_PARI = re.compile(r"(?i)equal opportunit|regardless of|cookie|privacy|discriminat|\bapply\b|submit your|looking for|hiring|recruitment|"
                      r"https?:|reporting to|during onboarding|agentic certification|personal data|your data|data retention|perfect match|her background|his background|"
-                     r"work from anywhere|position remains|we offer|you can find|read more|click")
+                     r"work from anywhere|retirement age|position remains|we offer|you can find|read more|click")
 
 
 def _righe(testo):
