@@ -26,6 +26,11 @@ RE_TITOLO_ESCLUSO = re.compile(r"(?i)\b(?:intern(?:ship)?s?|trainee(?:ship)?s?|s
                                r"compensation|payroll|medical|security)\b")
 # Titoli tipici di questi enti che il filtro delle aziende non conosce: finiscono tra i meno adatti
 RE_TITOLO_ENTE = re.compile(r"(?i)\b(?:officer|coordinator|polic(?:y|ies)|programmatic|analyst|economist|roster)\b")
+# "Excellent English or French and good knowledge of the other language": il francese serve comunque.
+# Non vale per "or a willingness to learn the other" (OCSE), che lo lascia imparare dopo
+RE_ALTRA_LINGUA = re.compile(r"(?i)\b(?:english|french)\b[^.;\n]{0,60}\b(?:english|french)\b[^.;\n]{0,80}\bthe other\b(?! than)[^.;\n]{0,60}")
+RE_DA_IMPARARE = re.compile(r"(?i)willing|commitment|learn|asset|desirable|advantage|plus\b|prefer")
+RE_P3 = re.compile(r"(?i)\bP-?3\b")
 _MESI = {m: i for i, m in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)}
 
 
@@ -65,8 +70,14 @@ def adatto(o, oggi):
                 or RE_CONTRATTO_ESCLUSO.search(o.get("contratto") or "") or RE_TITOLO_ESCLUSO.search(o["titolo"]))
 
 
+def altra_lingua(testo):
+    """La frase che chiede sia inglese sia francese senza dirlo per nome, "" se manca o se si può imparare dopo."""
+    m = next((m for m in RE_ALTRA_LINGUA.finditer(testo or "") if not RE_DA_IMPARARE.search(m.group(0))), None)
+    return re.sub(r"\s+", " ", m.group(0)).strip()[:160] if m else ""
+
+
 def ocse():
-    return [{**_offerta("OCSE (OECD)", o["titolo"], o["url"], o["location"], o["data"]), "dettaglio": o["dettaglio"]}
+    return [{**_offerta("OCSE", o["titolo"], o["url"], o["location"], o["data"]), "dettaglio": o["dettaglio"]}
             for o in tf.smartrecruiters("OECD") if RE_PARIGI.search(o["location"])]
 
 

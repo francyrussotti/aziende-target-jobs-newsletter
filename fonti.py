@@ -115,7 +115,7 @@ def _offerta(titolo, url, location="", paese="", remoto=False, data="", testo=No
     return o
 
 
-MAX_TESTO = 8000
+MAX_TESTO = 20000      # con 8000 si perdevano le lingue, che gli enti internazionali scrivono in fondo
 
 
 def _testo(html_o_testo):

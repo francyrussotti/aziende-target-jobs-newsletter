@@ -56,7 +56,7 @@ adesso = mail.adesso
 
 _NUMERI = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "ten": 10}
 _N = r"(\d{1,2}|" + "|".join(_NUMERI) + r")"
-RE_ANNI = re.compile(rf"(?i)\b{_N}\s*(?:\+|plus\b)?\s*(?:(?:-|–|to|à|or|/)\s*(?:\d{{1,2}}|{'|'.join(_NUMERI)})\s*\+?\s*)?"
+RE_ANNI = re.compile(rf"(?i)\b{_N}\s*(?:\(\d{{1,2}}\)\s*)?(?:\+|plus\b)?\s*(?:(?:-|–|to|à|or|/)\s*(?:\d{{1,2}}|{'|'.join(_NUMERI)})\s*\+?\s*(?:to\s+)?)?"
                      r"(?:years?|yrs?|ans|anni)\b['’]?")
 RE_ESPERIENZA = re.compile(r"(?i)\b(experience|exp[ée]rience|esperienza|track record|background|worked|working)\b")
 # "5–8 years in partner success", "5+ years closing SaaS deals": esperienza senza dirlo
@@ -194,7 +194,7 @@ def candidate_parigi(dati):
 
 
 # Su LinkedIn gli stessi enti hanno un nome diverso da quello dei loro siti
-ENTI = {"ocse oecd": "oecd", "oecd ocde": "oecd", "european space agency esa": "european space agency", "esa": "european space agency"}
+ENTI = {"ocse": "oecd", "oecd ocde": "oecd", "european space agency esa": "european space agency", "esa": "european space agency"}
 
 
 def _chiave(o):
@@ -279,7 +279,7 @@ def approfondisci(nuove, quota=None):
         # Una pagina vuota o costruita in JavaScript non prova nulla sulle lingue
         letto = len(testo) >= 600
         escludi, motivo, francese = lingue.valuta(o["titolo"], testo)
-        frase = francese_obbligatorio(testo)
+        frase = francese_obbligatorio(testo) or (organizzazioni.altra_lingua(testo) if o.get("ente") else "")
         if escludi or francese or frase:
             escluse.append((o, motivo or f"francese richiesto {f'«{frase}»' if frase else ''}".strip()))
             continue
@@ -297,6 +297,9 @@ def approfondisci(nuove, quota=None):
             o["dubbi"].insert(0, f"obiettivi di vendita nel testo («{m.group(0).lower()}»)")
         if o["sezione"] == "parigi" and (m or any("vendita diretta" in d for d in o["dubbi"])):
             o["sezione"] = "vendita"
+        if o.get("ente") and not o["anni"] and organizzazioni.RE_P3.search(f"{o.get('grado')} {o['titolo']}"):
+            o["dubbi"].append("livello P-3, all'ONU di norma 5 anni di esperienza")
+            o["sezione"] = "dubbie"
         if o["anni"] and o["anni"] >= ANNI_TROPPI and o["sezione"] != "dubbie":
             o["sezione"] = "dubbie"
         tenute.append(o)

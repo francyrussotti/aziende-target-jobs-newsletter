@@ -437,10 +437,25 @@ class TestOrganizzazioni(unittest.TestCase):
     def test_sezioni_e_doppioni(self):
         """Titolo tipico di questi enti ma senza ambito: tra i meno adatti. Lo stesso posto su LinkedIn non torna."""
         enti = [self.offerta("Associate Grants Officer - EU", "P-1/P-2"), self.offerta("Supervision Officer", ente="ESMA"),
-                self.offerta("Programme Manager – Partnerships", ente="OCSE (OECD)"), self.offerta("Head of Division", ente="OCSE (OECD)")]
+                self.offerta("Programme Manager – Partnerships", ente="OCSE"), self.offerta("Head of Division", ente="OCSE")]
         social = {"titolo": "Programme Manager – Partnerships", "azienda": "OECD - OCDE", "location": "Paris", "url": "https://linkedin.com/9"}
         nuove = g.scegli(g.candidate_parigi({"offerte": enti + [social]}), g.carica_filtro(), {}, "2026-12-24")
-        self.assertEqual({o["azienda"] + ":" + o["sezione"] for o in nuove}, {"UNESCO:parigi", "ESMA:dubbie", "OCSE (OECD):parigi"})
+        self.assertEqual({o["azienda"] + ":" + o["sezione"] for o in nuove}, {"UNESCO:parigi", "ESMA:dubbie", "OCSE:parigi"})
+
+    def test_francese_implicito(self):
+        for frase, atteso in [("Excellent English or French language skills and good knowledge of the other language.", True),
+                              ("Fluency in one of the two OECD official languages (English and French) and a knowledge of, or a willingness to learn, the other.", False),
+                              ("Fluency in one of the two OECD official languages (English and French) and knowledge of the other, with a commitment to reach a good working level.", False),
+                              ("Working knowledge of both OECD official languages (English and French) would be an asset.", False),
+                              ("Excellent knowledge of English (spoken and written)", False)]:
+            self.assertEqual(bool(organizzazioni.altra_lingua(frase)), atteso, frase)
+
+    def test_esperienza(self):
+        self.assertEqual(g.anni_richiesti("At least five to seven to years' of relevant professional experience in climate."), 5)
+        self.assertEqual(g.anni_richiesti("A minimum of two (2) years of relevant professional experience."), 2)
+        o = {**g.candidate_parigi({"offerte": [self.offerta("Programme Management Officer", "P-3")]})[0], "sezione": "parigi",
+             "ambiti": ["progetti e fondi"], "dubbi": [], "testo": LUNGO}
+        self.assertEqual(g.approfondisci([o])[0][0]["sezione"], "dubbie")
 
     def test_mail(self):
         o = self.offerta("Associate Grants Officer - EU", "P-1/P-2", scadenza="2027-01-21")
