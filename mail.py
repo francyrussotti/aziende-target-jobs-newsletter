@@ -355,7 +355,7 @@ def _in_breve(o):
   <tr><td style="padding:0 0 16px;">
     <a href="{esc(o['url'] or '#')}" class="link" style="{riga}font-weight:600;color:#1a4fc4;text-decoration:none;">{esc(titolo_breve(o['titolo']))}</a>
     <div class="testo" style="{riga}color:#1c2430;">{esc(azienda_breve(o['azienda']))}{dove}</div>
-    <div class="grigio" style="{riga}color:#5a6472;">{esc(" · ".join(fatti(o)[:4] + [quando(o)]))}</div>{dubbio}
+    <div class="grigio" style="{riga}color:#5a6472;">{esc(" · ".join(fatti(o)[:4] + [quando(o).replace("data non indicata", "pubblicazione non indicata")]))}</div>{dubbio}
   </td></tr>"""
 
 

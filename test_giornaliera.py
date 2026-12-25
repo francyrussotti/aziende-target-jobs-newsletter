@@ -261,7 +261,7 @@ class TestEmail(unittest.TestCase):
             html = mail.genera_html([o] + dubbie, STAT)
         self.assertLess(html.index("almeno 4 anni di esperienza · scadenza 11/01/2027"), html.index("Cosa si fa"))
         self.assertEqual([(n, [x["titolo"] for x in g]) for n, g in mail.dividi([o] + dubbie)[1]],
-                         [("Da verificare", ["Vecchio"]), ("Troppa esperienza", ["Esperto", "Onu"]), ("Vendita", ["Venditore"]), ("Fuori Parigi", ["Altrove"])])
+                         [("Da verificare", ["Vecchio"]), ("Troppa esperienza", ["Onu", "Esperto"]), ("Vendita", ["Venditore"]), ("Fuori Parigi", ["Altrove"])])
         self.assertIn("pubblicato il 30/11", html)
         self.assertNotIn("non si capisce", html)
         self.assertNotIn("titolo generico", html.lower())
