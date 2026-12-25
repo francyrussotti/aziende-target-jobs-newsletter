@@ -239,7 +239,15 @@ class TestEmail(unittest.TestCase):
         pagina = mail.pagina_altri(offerte)
         for titolo in ("Project Manager", "Altrove", "Venditore", "Incerto"):
             self.assertIn(titolo, pagina)
-        self.assertIn("Vedi altri 9 annunci", mail.genera_html(offerte, STAT))
+        html = mail.genera_html(offerte, STAT)
+        self.assertIn("10 annunci per te e 9 poco probabili", html)
+        for titolo in ("Project Manager", "Altrove", "Venditore", "Incerto [x]"):         # chiesto da Fra il 25/12: anche nella mail
+            self.assertIn(titolo, html.split(">Poco probabili<")[1])
+        self.assertNotIn("Vedi altri", html)
+        molti = mail.genera_html([self.base(titolo=f"Ruolo {i} " + "x" * 60, sezione="dubbie", url="https://x.it/" + "u" * 150) for i in range(45)], STAT)
+        self.assertIn("Vedi altri 15 annunci poco probabili", molti)
+        self.assertLess(len(molti.encode()), 60_000)
+        self.assertIn("solo annunci poco probabili", mail.oggetto(offerte[-1:]))
         self.assertEqual(mail.pagina_altri(offerte[:3]), "")
 
     def test_titoli_puliti(self):

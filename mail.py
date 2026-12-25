@@ -14,7 +14,8 @@ import newsletter as nl
 NOME = "Paris Calling"
 
 ANNI_ALTI, ANNI_TROPPI = 3, 5     # punto debole / in fondo tra le poco probabili
-MAX_ANNUNCI = 10                  # nella mail; gli altri nella pagina collegata
+MAX_ANNUNCI = 10                  # con la scheda completa
+MAX_POCO_PROBABILI = 30           # in breve, in fondo alla mail (oltre 102 KB Gmail taglia); il resto nella pagina collegata
 MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto",
         "settembre", "ottobre", "novembre", "dicembre"]
 GIORNI = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"]
@@ -211,7 +212,7 @@ def _per_data(offerte):
 
 
 def dividi(offerte):
-    """→ (nella mail, [(gruppo, offerte)] per la pagina collegata). Nella mail solo i ruoli di Parigi
+    """→ (con la scheda completa, [(gruppo, offerte)] in breve sotto "Poco probabili"). In cima solo i ruoli di Parigi
     più adatti, al massimo MAX_ANNUNCI: con 60 annunci Fra non capiva niente (23/12)."""
     parigi = sorted((o for o in offerte if o["sezione"] == "parigi"), key=lambda o: (not da_guardare_prima(o), ordine(o)))
     # "Project Manager" e basta: settore ignoto, quasi mai adatto → nella pagina
@@ -239,7 +240,7 @@ def _annunci(n):
 def oggetto(offerte):
     scelti, _ = dividi(offerte)
     if not scelti:
-        return f"{NOME}: niente di nuovo oggi"
+        return f"{NOME}: solo annunci poco probabili oggi" if offerte else f"{NOME}: niente di nuovo oggi"
     nomi = list(dict.fromkeys(azienda_breve(o["azienda"]) for o in scelti))
     return f"{NOME}: {_annunci(len(scelti))} ({', '.join(nomi[:3])}{'…' if len(nomi) > 3 else ''})"
 
@@ -316,20 +317,48 @@ def _annuncio(o):
   </td></tr>"""
 
 
+def perche(o):
+    """Una riga: perché l'annuncio è tra i poco probabili."""
+    pezzi = ["vendita"] if o["sezione"] == "vendita" else []
+    pezzi += [p for p in testo_debole(o).split("; ") if p != "contenuto da verificare"]
+    pezzi = [{"titolo generico": "dal titolo non si capisce se è adatto",
+              "titolo generico (ente internazionale)": "dal titolo non si capisce se è adatto"}.get(p, p) for p in pezzi][:2]
+    testo = ", ".join(pezzi) or "contenuto da verificare"
+    return testo[0].upper() + testo[1:]
+
+
+def _in_breve(o):
+    esc = html_lib.escape
+    riga = f"{FONT}font-size:16px;line-height:23px;"
+    dove = "" if sede_breve(o) == "Parigi" else f" · {esc(sede_breve(o))}"
+    return f"""
+  <tr><td style="padding:0 0 16px;">
+    <a href="{esc(o['url'] or '#')}" class="link" style="{riga}font-weight:600;color:#1a4fc4;text-decoration:none;">{esc(titolo_breve(o['titolo']))}</a>
+    <div class="testo" style="{riga}color:#1c2430;">{esc(azienda_breve(o['azienda']))}{dove}</div>
+    <div class="grigio" style="{riga}color:#5a6472;">{esc(perche(o))}. {esc(lingua_breve(o)[0])}.</div>
+  </td></tr>"""
+
+
 def genera_html(offerte, stat):
     esc = html_lib.escape
     d = adesso()
     scelti, gruppi = dividi(offerte)
-    altri = sum(len(g) for _, g in gruppi)
+    # Anche i poco probabili nella mail, in breve e sotto agli altri (chiesto da Fra il 25/12)
+    deboli = [o for _, g in gruppi for o in g]
     oggi = f"{GIORNI[d.weekday()].capitalize()} {d.day} {MESI[d.month - 1]}"
-    testata = f"{oggi}. {_annunci(len(scelti))} per te." if scelti else f"{oggi}. Niente di nuovo oggi."
+    conto = [f"{_annunci(len(scelti))} per te"] if scelti else []
+    conto += [f"{len(deboli)} poco probabil{'e' if len(deboli) == 1 else 'i'}"] if deboli else []
+    testata = f"{oggi}. {' e '.join(conto) or 'Niente di nuovo oggi'}."
     riga = f"{FONT}font-size:16px;line-height:23px;"
     fondo = ""
-    if altri:
-        meno = "1 altro annuncio meno adatto" if altri == 1 else f"altri {altri} annunci meno adatti"
+    if deboli:
+        fondo += (f'<tr><td class="linea testo" style="padding:22px 0 14px;border-top:1px solid #d9dde3;{FONT}font-size:21px;line-height:27px;'
+                  f'font-weight:700;color:#1c2430;">Poco probabili</td></tr>' + "".join(_in_breve(o) for o in deboli[:MAX_POCO_PROBABILI]))
+    resto = len(deboli) - MAX_POCO_PROBABILI
+    if resto > 0:
         url = URL_PAGINA.format(giorno=f"{d:%Y-%m-%d}")
-        fondo += (f'<tr><td class="linea" style="padding:20px 0;border-top:1px solid #d9dde3;{riga}">'
-                  f'<a href="{url}" class="link" style="color:#1a4fc4;">Vedi {meno}</a></td></tr>')
+        fondo += (f'<tr><td style="padding:0 0 20px;{riga}"><a href="{url}" class="link" style="color:#1a4fc4;">'
+                  f'{"Vedi un altro annuncio" if resto == 1 else f"Vedi altri {resto} annunci"} poco probabil{"e" if resto == 1 else "i"}</a></td></tr>')
     if stat.get("linkedin"):
         fondo += f'<tr><td class="grigio" style="{riga}color:#5a6472;">LinkedIn non letto oggi: {esc(stat["linkedin"])}.</td></tr>'
     anteprima = "; ".join(f"{azienda_breve(o['azienda'])}, {titolo_breve(o['titolo'])}" for o in scelti[:3]) or testata
