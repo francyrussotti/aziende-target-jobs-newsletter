@@ -104,6 +104,26 @@ def requisito_lingua(testo, quante=2):
     return citate
 
 
+RE_INGLESE_O_FRANCESE = re.compile(r"(?i)\b(?:english or french|french or english|one of the two\b[^.\n]{0,60}english and french\)?|"
+                                   r"english and french\. [^.\n]{0,40}\bone of these)\b")
+
+
+def inglese_o_francese(testo):
+    """Etichetta se basta una delle due lingue, "" altrimenti. Va letta sul testo intero: l'UNESCO va a capo tra
+    "English or French language skills and" e "Good knowledge of the other language is an asset" (24/12/2026)."""
+    m = RE_INGLESE_O_FRANCESE.search(testo or "")
+    if not m:
+        return ""
+    altra = re.search(r"(?i)^[^.;]{0,120}\bthe other\b(?! than)[^.;\n]{0,60}", testo[m.end():])
+    # "willingness to learn, the other": anche ciò che precede
+    coda = altra.group(0) if altra else ""
+    if re.search(r"(?i)willing|commitment|learn", coda):
+        return "Inglese o francese, l'altra da imparare"
+    if re.search(r"(?i)asset|desirable|advantage|\bplus\b|prefer", coda):
+        return "Inglese o francese, l'altra gradita"
+    return "Inglese o francese"
+
+
 _FR = r"\b(?:french|fran[cç]ais|francese)\b(?!\s+(?:market|compan\w+|customers?|clients?|ecosystem|start-?ups?|law|offices?|teams?|tax|speaking customers))"
 RE_FR = re.compile(rf"(?i){_FR}")
 RE_FR_CHIESTO = re.compile(r"(?i)\b(fluen\w*|nativ\w*|bilingual|bilingue|proficien\w*|professional|essential|required|"
@@ -290,6 +310,9 @@ def approfondisci(nuove, quota=None):
         if o.get("lingua_letta"):         # citazione già verificata a mano (dati/in_attesa.json)
             o["lingua"], letto = o["lingua_letta"], True
         o["letto"] = letto
+        o["alternativa"] = inglese_o_francese(testo)
+        if o.get("ente") and not o["scadenza"]:
+            o["scadenza"] = organizzazioni.scadenza_nel_testo(testo)
         o["frasi_anni"] = [f.strip()[:140] for f in lingue._frasi(testo) if re.search(r"(?i)\byears?\b", f)]
         # Fra non vuole vendere con obiettivi numerici: quei ruoli restano, ma in fondo
         m = quota.search(testo) if quota and RUOLI_CLIENTI & set(o["ambiti"]) else None

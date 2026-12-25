@@ -76,6 +76,14 @@ def altra_lingua(testo):
     return re.sub(r"\s+", " ", m.group(0)).strip()[:160] if m else ""
 
 
+RE_CHIUSURA = re.compile(r"(?i)\b(?:closing date|applications? (?:will )?close on|application deadline|deadline for applications?)\b.{0,60}", re.S)
+
+
+def scadenza_nel_testo(testo):
+    """OCSE ed ESA la scrivono solo nel testo ("Applications will close on 24 January 2027"). "" se manca."""
+    return next((d for d in (data_iso(m.group(0)) for m in RE_CHIUSURA.finditer(testo or "")) if d), "")
+
+
 def ocse():
     return [{**_offerta("OCSE", o["titolo"], o["url"], o["location"], o["data"]), "dettaglio": o["dettaglio"]}
             for o in tf.smartrecruiters("OECD") if RE_PARIGI.search(o["location"])]

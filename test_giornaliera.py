@@ -182,7 +182,7 @@ class TestEmail(unittest.TestCase):
              "dubbi": [], "lingua": ["Fluent in English"], "letto": True, "anni": 2}
         html = mail.genera_html([o], STAT)
         self.assertIn("Partnerships &lt;Manager&gt;", html)
-        self.assertIn("Lingua: inglese", html)
+        self.assertIn(">Inglese", html)
         self.assertIn(mail.NOME, html)
         self.assertEqual(mail.oggetto([o]), f"{mail.NOME}: 1 annuncio (Acme)")
 
@@ -249,6 +249,31 @@ class TestEmail(unittest.TestCase):
         self.assertLess(len(molti.encode()), 60_000)
         self.assertIn("solo annunci poco probabili", mail.oggetto(offerte[-1:]))
         self.assertEqual(mail.pagina_altri(offerte[:3]), "")
+
+    def test_fatti_sotto_azienda_e_gruppi(self):
+        """Chiesto da Fra il 25/12: criteri di scarto in alto, poco probabili per motivo e con la data."""
+        o = self.base(titolo="Officer", azienda="Acme", anni=4, scadenza="2027-01-11", data="2026-12-20", data_tipo="pubblicazione",
+                      dettagli={"compiti": ["Coordinate the grants"], "requisiti": ["4 years of experience"], "condizioni": []})
+        dubbie = [self.base(titolo="Vecchio", sezione="dubbie", data="2026-11-30", data_tipo="pubblicazione", dubbi=["titolo generico («advisor»): ambito non chiaro"]),
+                  self.base(titolo="Esperto", sezione="dubbie", anni=7), self.base(titolo="Onu", sezione="dubbie", dubbi=["livello P-3, all'ONU di norma 5 anni di esperienza"]),
+                  self.base(titolo="Venditore", sezione="vendita"), self.base(titolo="Altrove", sezione="ripiego", sede="Milan", anni=8)]
+        with mock.patch.object(mail, "adesso", return_value=mail.datetime(2026, 12, 25)):
+            html = mail.genera_html([o] + dubbie, STAT)
+        self.assertLess(html.index("almeno 4 anni di esperienza · scadenza 11/01/2027"), html.index("Cosa si fa"))
+        self.assertEqual([(n, [x["titolo"] for x in g]) for n, g in mail.dividi([o] + dubbie)[1]],
+                         [("Da verificare", ["Vecchio"]), ("Troppa esperienza", ["Esperto", "Onu"]), ("Vendita", ["Venditore"]), ("Fuori Parigi", ["Altrove"])])
+        self.assertIn("pubblicato il 30/11", html)
+        self.assertNotIn("non si capisce", html)
+        self.assertNotIn("titolo generico", html.lower())
+
+    def test_inglese_o_francese(self):
+        for testo, atteso in [("Excellent English or French language skills and \nGood knowledge of the other language is an asset \nAPPLICATION", "Inglese o francese, l'altra gradita"),
+                              ("Fluency in one of the two OECD official languages (English and French) and a knowledge of, or a willingness to learn, the other.", "Inglese o francese, l'altra da imparare"),
+                              ("The working languages of the Agency are English and French. A good knowledge of one of these is required. Another", "Inglese o francese"),
+                              ("Fluent in English and French.", ""), ("Working knowledge of both languages (English and French) would be an asset.", "")]:
+            self.assertEqual(g.inglese_o_francese(testo), atteso, testo)
+        self.assertEqual(organizzazioni.scadenza_nel_testo("Closing Date \nApplications will close on 24 January 2027 (23h59 CET)."), "2027-01-24")
+        self.assertEqual(organizzazioni.scadenza_nel_testo("Start date: 1 February 2027"), "")
 
     def test_titoli_puliti(self):
         for grezzo, atteso in [("Campaign Program Manager (F/H/NB)", "Campaign Program Manager"), ("[Paris] Investment Analyst", "Investment Analyst"),
@@ -471,9 +496,9 @@ class TestOrganizzazioni(unittest.TestCase):
         with mock.patch.object(mail, "genera_html", wraps=mail.genera_html) as html, mock.patch.object(tf, "descrizione", return_value=LUNGO):
             TestRun().lancia({"ids": {}}, enti=([o], {"ESA": "HTTP 500"}, {"ONU": 1}))
         testo = mail.genera_html(*html.call_args.args)
-        self.assertIn("Livello: P-1/P-2", testo)
+        self.assertIn("livello P-1/P-2", testo)
         self.assertIn("Associate Grants Officer", testo)
-        self.assertIn("Scadenza: 21/01/2027", testo)
+        self.assertIn("scadenza 21/01/2027", testo)
         self.assertIn("ESA", html.call_args.args[1]["problemi"])
 
     def test_letture(self):

@@ -76,6 +76,8 @@ def _elenco(nomi):
 
 def lingua_breve(o):
     """→ (etichetta, da_verificare). Riassume le frasi citate dall'annuncio; se non sono chiare lo dice."""
+    if o.get("alternativa"):
+        return o["alternativa"], False
     if o.get("lingua") is None:
         return "Lingua da verificare", True
     if not o["lingua"]:
@@ -211,6 +213,18 @@ def _per_data(offerte):
     return sorted(sorted(offerte, key=ordine), key=lambda o: o.get("data") or "", reverse=True)
 
 
+# Un titoletto al posto dello stesso motivo ripetuto riga per riga (25/12). L'ordine è quello della mail
+GRUPPI = ["Da verificare", "Troppa esperienza", "Vendita", "Fuori Parigi"]
+
+
+def gruppo(o):
+    if o["sezione"] == "ripiego":
+        return "Fuori Parigi"
+    if (o.get("anni") or 0) >= ANNI_TROPPI or any(d.startswith("livello P-3") for d in o["dubbi"]):
+        return "Troppa esperienza"
+    return "Vendita" if o["sezione"] == "vendita" else "Da verificare"
+
+
 def dividi(offerte):
     """→ (con la scheda completa, [(gruppo, offerte)] in breve sotto "Poco probabili"). In cima solo i ruoli di Parigi
     più adatti, al massimo MAX_ANNUNCI: con 60 annunci Fra non capiva niente (23/12)."""
@@ -219,10 +233,9 @@ def dividi(offerte):
     # Negli enti internazionali invece il titolo dice il tema, e gestire progetti è il lavoro preferito
     vaghi = [o for o in parigi if set(o["ambiti"]) == {"progetti e fondi"} and not o.get("ente")]
     parigi = [o for o in parigi if not any(o is v for v in vaghi)]
-    gruppi = [("Altri a Parigi", parigi[MAX_ANNUNCI:] + vaghi)] + [
-        (nome, [o for o in offerte if o["sezione"] == s])
-        for s, nome in (("ripiego", "Fuori Parigi"), ("vendita", "Vendita"), ("dubbie", "Poco probabili"))]
-    return _per_data(parigi[:MAX_ANNUNCI]), [(nome, _per_data(g)) for nome, g in gruppi if g]
+    altri = parigi[MAX_ANNUNCI:] + vaghi + [o for o in offerte if o["sezione"] != "parigi"]
+    gruppi = [(nome, _per_data(o for o in altri if gruppo(o) == nome)) for nome in GRUPPI]
+    return _per_data(parigi[:MAX_ANNUNCI]), [(nome, g) for nome, g in gruppi if g]
 
 
 # ------------------------------------------------------------
@@ -257,7 +270,7 @@ def pagina_altri(offerte):
             titolo = re.sub(r"[\[\]|]", " ", titolo_breve(o["titolo"])).strip()
             dove = f" ({sede_breve(o)})" if o["sezione"] == "ripiego" else ""
             righe.append(f"- [{titolo}]({o['url']}), {azienda_breve(o['azienda'])}{dove}. "
-                         f"{lingua_breve(o)[0]}, {quando(o)}")
+                         f"{', '.join(fatti(o)[:4])}, {quando(o)}")
         righe.append("")
     return "\n".join(righe)
 
@@ -266,6 +279,25 @@ FONT = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica
 SCURO = """<style>@media (prefers-color-scheme:dark){
 .fondo{background:#16181d!important}.testo{color:#f1f3f5!important}.grigio{color:#b4bac4!important}
 .link{color:#8ab4ff!important}.linea{border-color:#3a3f48!important}}</style>"""
+
+
+def _giorno(iso):
+    a, m, g = iso.split("-")
+    return f"{g}/{m}" + ("" if a == str(adesso().year) else f"/{a}")
+
+
+def fatti(o):
+    """Ciò che fa scartare o tenere un annuncio, in una riga sotto l'azienda (chiesto da Fra il 25/12)."""
+    out = [lingua_breve(o)[0]]
+    if o.get("anni"):
+        out.append("almeno " + ("1 anno" if o["anni"] == 1 else f"{o['anni']} anni") + " di esperienza")
+    if o.get("scadenza"):
+        out.append("scadenza " + _giorno(o["scadenza"]))
+    if o.get("incarico"):
+        out.append("incarico da consulente esterno, non assunzione")
+    elif o.get("grado"):
+        out.append(f"livello {o['grado']}")
+    return out + ((o.get("dettagli") or {}).get("condizioni") or [])
 
 
 def _annuncio(o):
@@ -294,48 +326,36 @@ def _annuncio(o):
     if o.get("lingua_letta") and not d:
         intro += " Controlla che sia ancora aperto."
 
-    lingua, incerta = lingua_breve(o)
-    fatti = [lingua if incerta else "Lingua: " + lingua[0].lower() + lingua[1:]]
-    if o.get("anni") and not any(re.search(rf"\b{o['anni']}\b", r) for r in d.get("requisiti") or []):
-        fatti.append("Esperienza: almeno " + ("1 anno" if o["anni"] == 1 else f"{o['anni']} anni"))
-    if o.get("incarico"):
-        fatti.append("Incarico da consulente esterno, non assunzione")
-    elif o.get("grado"):
-        fatti.append(f"Livello: {o['grado']}")
-    if o.get("scadenza"):
-        fatti.append("Scadenza: " + "/".join(reversed(o["scadenza"].split("-"))))
-    if d.get("condizioni"):
-        fatti.append("Condizioni: " + ", ".join(d["condizioni"]))
     return f"""
   <tr><td class="linea" style="padding:22px 0;border-top:1px solid #d9dde3;">
     <a href="{esc(o['url'] or '#')}" class="link" style="{FONT}font-size:19px;line-height:25px;font-weight:700;color:#1a4fc4;text-decoration:none;">{esc(titolo_breve(o['titolo']))}</a>
     <div class="testo" style="{riga}color:#1c2430;font-weight:600;padding-top:3px;">{esc(azienda_breve(o['azienda']))}{dove}</div>
-    <div class="testo" style="{riga}color:#1c2430;padding-top:6px;">{esc(intro.strip())}</div>
+    <div class="testo" style="{riga}color:#1c2430;">{esc(" · ".join(fatti(o)))}</div>
+    <div class="testo" style="{riga}color:#1c2430;padding-top:8px;">{esc(intro.strip())}</div>
     {blocco("Cosa si fa", d.get("compiti"))}{blocco("Cosa chiedono", d.get("requisiti"))}
-    <div class="testo" style="{riga}color:#1c2430;padding-top:10px;">{"<br>".join(esc(f) for f in fatti)}</div>
-    <div class="grigio" style="{riga}color:#5a6472;">{quando(o).capitalize()}</div>
+    <div class="grigio" style="{riga}color:#5a6472;padding-top:8px;">{quando(o).capitalize()}</div>
   </td></tr>"""
 
 
+GIA_DETTO = re.compile(r"titolo generico.*|contenuto da verificare|chiede almeno .*|non è a Parigi|vendita a freddo|esperienza richiesta non indicata|nessuno rilevato dal testo")
+
+
 def perche(o):
-    """Una riga: perché l'annuncio è tra i poco probabili."""
-    pezzi = ["vendita"] if o["sezione"] == "vendita" else []
-    pezzi += [p for p in testo_debole(o).split("; ") if p != "contenuto da verificare"]
-    pezzi = [{"titolo generico": "dal titolo non si capisce se è adatto",
-              "titolo generico (ente internazionale)": "dal titolo non si capisce se è adatto"}.get(p, p) for p in pezzi][:2]
-    testo = ", ".join(pezzi) or "contenuto da verificare"
-    return testo[0].upper() + testo[1:]
+    """Il dubbio specifico, "" se lo dice già il titoletto del gruppo o la riga dei fatti."""
+    testo = ", ".join([p for p in testo_debole(o).split("; ") if not GIA_DETTO.fullmatch(p)][:2])
+    return testo[:1].upper() + testo[1:]
 
 
 def _in_breve(o):
     esc = html_lib.escape
     riga = f"{FONT}font-size:16px;line-height:23px;"
     dove = "" if sede_breve(o) == "Parigi" else f" · {esc(sede_breve(o))}"
+    dubbio = f'<div class="grigio" style="{riga}color:#5a6472;">{esc(perche(o))}</div>' if perche(o) else ""
     return f"""
   <tr><td style="padding:0 0 16px;">
     <a href="{esc(o['url'] or '#')}" class="link" style="{riga}font-weight:600;color:#1a4fc4;text-decoration:none;">{esc(titolo_breve(o['titolo']))}</a>
     <div class="testo" style="{riga}color:#1c2430;">{esc(azienda_breve(o['azienda']))}{dove}</div>
-    <div class="grigio" style="{riga}color:#5a6472;">{esc(perche(o))}. {esc(lingua_breve(o)[0])}.</div>
+    <div class="grigio" style="{riga}color:#5a6472;">{esc(" · ".join(fatti(o)[:4] + [quando(o)]))}</div>{dubbio}
   </td></tr>"""
 
 
@@ -352,8 +372,14 @@ def genera_html(offerte, stat):
     riga = f"{FONT}font-size:16px;line-height:23px;"
     fondo = ""
     if deboli:
-        fondo += (f'<tr><td class="linea testo" style="padding:22px 0 14px;border-top:1px solid #d9dde3;{FONT}font-size:21px;line-height:27px;'
-                  f'font-weight:700;color:#1c2430;">Poco probabili</td></tr>' + "".join(_in_breve(o) for o in deboli[:MAX_POCO_PROBABILI]))
+        fondo += (f'<tr><td class="linea testo" style="padding:22px 0 4px;border-top:1px solid #d9dde3;{FONT}font-size:21px;line-height:27px;'
+                  f'font-weight:700;color:#1c2430;">Poco probabili</td></tr>')
+        posto = MAX_POCO_PROBABILI
+        for nome, g in gruppi:
+            if posto > 0:
+                fondo += (f'<tr><td class="testo" style="padding:12px 0 10px;{FONT}font-size:17px;line-height:23px;font-weight:700;color:#1c2430;">{nome}</td></tr>'
+                          + "".join(_in_breve(o) for o in g[:posto]))
+            posto -= len(g)
     resto = len(deboli) - MAX_POCO_PROBABILI
     if resto > 0:
         url = URL_PAGINA.format(giorno=f"{d:%Y-%m-%d}")
