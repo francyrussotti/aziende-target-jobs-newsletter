@@ -192,7 +192,7 @@
      "slug": "mirakl"
     }
    ],
-   "motivo": "8 annunci senza francese obbligatorio",
+   "motivo": "7 annunci senza francese obbligatorio",
    "startup": "no",
    "aggiunta": "2026-12-23"
   },
@@ -244,7 +244,7 @@
      "slug": "voodoo"
     }
    ],
-   "motivo": "40 annunci senza francese obbligatorio",
+   "motivo": "41 annunci senza francese obbligatorio",
    "startup": "sì",
    "aggiunta": "2026-12-23"
   },
@@ -270,7 +270,7 @@
      "slug": "doctolib"
     }
    ],
-   "motivo": "22 annunci senza francese obbligatorio",
+   "motivo": "23 annunci senza francese obbligatorio",
    "startup": "sì",
    "aggiunta": "2026-12-23"
   },
@@ -517,7 +517,7 @@
      "slug": "payhawkio"
     }
    ],
-   "motivo": "6 annunci senza francese obbligatorio",
+   "motivo": "8 annunci senza francese obbligatorio",
    "startup": "no",
    "aggiunta": "2026-12-23"
   },
@@ -626,6 +626,19 @@
    "aggiunta": "2026-12-23"
   },
   {
+   "id": "AZ-075358",
+   "nome": "Via",
+   "bacheche": [
+    {
+     "ats": "greenhouse",
+     "slug": "via"
+    }
+   ],
+   "motivo": "2 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-27"
+  },
+  {
    "id": "AZ-075367",
    "nome": "adsquare GmbH",
    "bacheche": [
@@ -697,6 +710,19 @@
    "motivo": "1 annunci adatti",
    "startup": "incerto",
    "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075464",
+   "nome": "OECD",
+   "bacheche": [
+    {
+     "ats": "smartrecruiters",
+     "slug": "OECD"
+    }
+   ],
+   "motivo": "1 annunci adatti",
+   "startup": "incerto",
+   "aggiunta": "2026-12-27"
   },
   {
    "id": "AZ-075512",
@@ -889,7 +915,7 @@
      "slug": "cohere"
     }
    ],
-   "motivo": "4 annunci senza francese obbligatorio",
+   "motivo": "5 annunci senza francese obbligatorio",
    "startup": "incerto",
    "aggiunta": "2026-12-23"
   },
@@ -941,7 +967,7 @@
      "slug": "legora"
     }
    ],
-   "motivo": "6 annunci senza francese obbligatorio",
+   "motivo": "7 annunci senza francese obbligatorio",
    "startup": "incerto",
    "aggiunta": "2026-12-23"
   },
@@ -1162,7 +1188,7 @@
      "slug": "alice-bob"
     }
    ],
-   "motivo": "25 annunci senza francese obbligatorio",
+   "motivo": "20 annunci senza francese obbligatorio",
    "startup": "incerto",
    "aggiunta": "2026-12-23"
   },
@@ -1188,7 +1214,7 @@
      "slug": "malt"
     }
    ],
-   "motivo": "11 annunci senza francese obbligatorio",
+   "motivo": "10 annunci senza francese obbligatorio",
    "startup": "sì",
    "aggiunta": "2026-12-23"
   },
@@ -1256,6 +1282,19 @@
    "motivo": "1 annunci adatti",
    "startup": "incerto",
    "aggiunta": "2026-12-23"
+  },
+  {
+   "id": "AZ-075827",
+   "nome": "Fuku",
+   "bacheche": [
+    {
+     "ats": "workable",
+     "slug": "fuku"
+    }
+   ],
+   "motivo": "5 annunci senza francese obbligatorio",
+   "startup": "incerto",
+   "aggiunta": "2026-12-27"
   }
  ]
 }
