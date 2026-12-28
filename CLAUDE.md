@@ -69,6 +69,9 @@ Parigi (priorità massima), poi Italia. Lingua: italiano.
   (session_01W6X5HWY5pof66GCZnVaYRs, l'unica con permesso di push): importa la lista, scrive
   `dati/sveglia.txt`, push → newsletter.yml parte sul push. Doppio avvio innocuo (stessa settimana ISO
   → stop). importa_aziende.py non riscrive il file se cambia solo la data.
+  Lettura pagina (dal 28/12/2026 lo strumento Artifact non c'è più): `read_file` del server claude-artifacts
+  con slug 57b8cebb-468b-4b62-9cf8-254936836b88 e paths ["index.html"] → file salvato nello scratchpad
+  (…/scratchpad/artifact-files/<slug>/index.html), da passare a `importa_aziende.py --html`.
   NB: la routine precedente (sessione nuova a ogni avvio) non poteva fare push (403, repo non tra le
   fonti) → 28-30/10 newsletter solo dai cron in ritardo. Una sessione figlia con il repo come fonte
   (session_01BhWxVLezMn2ihjzEVfMZKD) rifiuta i push chiesti da un'altra sessione: non usarla.

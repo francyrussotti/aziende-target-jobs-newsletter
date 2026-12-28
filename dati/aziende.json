@@ -1,4 +1,4 @@
-{"generato": "14/12/2026", "aziende": [
+{"generato": "28/12/2026", "aziende": [
 {"id": "oi-agorize", "n": "Agorize", "p": "FR", "k": "PAR", "c": "A", "l": 1, "s": 100.0, "o": 1, "np": 0},
 {"id": "hello-tomorrow", "n": "Hello Tomorrow", "p": "FR", "k": "PAR", "c": "A", "l": 1, "s": 100.0, "o": 1, "np": 2},
 {"id": "oi-starburst-accelerator", "n": "Starburst Accelerator", "p": "FR", "k": "PAR", "c": "A", "l": 1, "s": 100.0, "o": 1, "np": 0},
@@ -979,7 +979,7 @@
 {"id": "fundacio-ticsalut-i-social", "n": "Fundacio Ticsalut I Social", "p": "ES", "k": "", "c": "C", "l": 3, "s": 48.0, "o": 0, "np": 6},
 {"id": "globalfoundries-dresden-module-one-llc", "n": "GLOBALFOUNDRIES Dresden Module One LLC & Co. KG", "p": "DE", "k": "", "c": "C", "l": 3, "s": 48.0, "o": 0, "np": 4},
 {"id": "international-raw-materials-observatory-aisbl", "n": "International Raw Materials Observatory Aisbl", "p": "BE", "k": "", "c": "C", "l": 3, "s": 48.0, "o": 0, "np": 7},
-{"id": "janssen-cilag-986", "n": "Janssen-Cilag GMBH", "p": "BE,DE,FR,NL", "k": "PAR", "c": "C", "l": 3, "s": 48.0, "o": 0, "np": 5},
+{"id": "janssen-cilag-2", "n": "Janssen-Cilag GMBH", "p": "BE,DE,FR,NL", "k": "PAR", "c": "C", "l": 3, "s": 48.0, "o": 0, "np": 5},
 {"id": "kentro-merimnas-oikogeneias-kai-paidiou", "n": "Kentro Merimnas Oikogeneias Kai Paidiou", "p": "EL", "k": "", "c": "C", "l": 3, "s": 48.0, "o": 0, "np": 12},
 {"id": "natureplast", "n": "Natureplast", "p": "FR", "k": "", "c": "C", "l": 2, "s": 48.0, "o": 0, "np": 6},
 {"id": "rainno-idiotiki-kefalaiouchiki-etaireia", "n": "Rainno Idiotiki Kefalaiouchiki Etaireia", "p": "EL", "k": "", "c": "C", "l": 3, "s": 48.0, "o": 0, "np": 7},
